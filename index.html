@@ -4136,8 +4136,8 @@
                 to = String(to || '').trim();
                 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || /@doctor\.local$/i.test(to)) return false;
                 if (!emailjsReady()) return false;
-                const text = 'أهلاً ' + (name || 'دكتور') + '،\nتمت الموافقة على طلبك للانضمام إلى BiLab. تقدر دلوقتي تسجل دخول بالاسم وكلمة السر اللي اخترتهم.\nhttps://barsoommakram.github.io/smart-exam-platform/';
-                const html = '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:0.9375rem;line-height:1.8"><p>أهلاً ' + String(name || 'دكتور').replace(/[<>&]/g, '') + '،</p><p>تمت الموافقة على طلبك للانضمام إلى <b>BiLab</b>. تقدر دلوقتي تسجل دخول بالاسم وكلمة السر اللي اخترتهم.</p><p><a href="https://barsoommakram.github.io/smart-exam-platform/">فتح المنصة</a></p></div>';
+                const text = 'أهلاً ' + (name || 'دكتور') + '،\nتمت الموافقة على طلبك للانضمام إلى BiLab. تقدر دلوقتي تسجل دخول بالاسم وكلمة السر اللي اخترتهم.\n' + (location.origin + location.pathname) + '';
+                const html = '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:0.9375rem;line-height:1.8"><p>أهلاً ' + String(name || 'دكتور').replace(/[<>&]/g, '') + '،</p><p>تمت الموافقة على طلبك للانضمام إلى <b>BiLab</b>. تقدر دلوقتي تسجل دخول بالاسم وكلمة السر اللي اخترتهم.</p><p><a href="' + (location.origin + location.pathname) + '">فتح المنصة</a></p></div>';
                 await emailjs.send(EMAILJS_CFG.serviceId, EMAILJS_CFG.templateId, {
                     subject: 'تمت الموافقة على طلبك - BiLab',
                     to_email: to, message: text, message_html: html, name: 'BiLab',
