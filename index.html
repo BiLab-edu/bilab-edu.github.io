@@ -1179,10 +1179,10 @@
         </section>
         <!-- ===================== أدوات الدكتور ===================== -->
         <section id="view-tools" class="hidden space-y-6">
-            <div id="att-rules-warn" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 p-4">
+            <div id="att-rules-warn" class="hidden rounded-2xl border-2 border-amber-400/70 bg-amber-400/10 p-4">
                 <div class="flex items-start gap-2.5">
                     <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
-                    <div class="text-xs font-bold text-amber-900 leading-relaxed">قواعد قاعدة البيانات لسه مش بتسمح بقراءة أو حفظ محاضرات الحضور. لازم تتضاف قواعد <span dir="ltr" class="font-mono">attLectures</span> و<span dir="ltr" class="font-mono">attRecords</span> في Firebase الأول.</div>
+                    <div class="text-xs font-bold text-amber-100/90 leading-relaxed">قواعد قاعدة البيانات لسه مش بتسمح بقراءة أو حفظ محاضرات الحضور. لازم تتضاف قواعد <span dir="ltr" class="font-mono">attLectures</span> و<span dir="ltr" class="font-mono">attRecords</span> في Firebase الأول.</div>
                 </div>
             </div>
 
@@ -19826,7 +19826,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             attCopyLink, attDownloadQrImage, attExportLecture, attDownloadTemplate, attImportPick, attImportFile,
             attStudentOpen, attStudentSubmit,
             attSub, attPollSave, attPollToggle, attPollEditOn, attPollCancelEdit, attPollNew, attPollExport, attPollVote,
-            attPickDraw, attPickAward, attPickDelete, attPickZero, attPickCustom, attPickSetPts, attPickManual, attPickFilter, attPickClear, attReportExport, attReportPrint
+            attPickDraw, attPickAward, attPickDelete, attPickZero, attPickCustom, attPickSetPts, attPickManual, attPickFilter, attPickClear, attPickRepeatToggle, attPickAllowRepeat, attReportExport, attReportPrint
         });
 
         // ---------- الطالب: تسجيل الحضور من الكود ----------
@@ -20143,16 +20143,32 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const lid = attState.openId; if (!lid) return;
             const now = !attPickRepeat(lid);
             try { const m = JSON.parse(localStorage.getItem('att_pick_repeat') || '{}'); m[lid] = now; localStorage.setItem('att_pick_repeat', JSON.stringify(m)); } catch (e) {}
-            showToast(now ? 'الطالب ممكن يتسحب أكتر من مرة' : 'الطالب مش هيتسحب مرتين', 'info');
+            attState.pickExhausted = false;
+            showToast(now ? 'التكرار مسموح — الطالب ممكن يتسحب أكتر من مرة' : 'التكرار ممنوع — كل طالب مرة واحدة', 'info');
+            attRender();
+        }
+        function attPickAllowRepeat() {
+            const lid = attState.openId; if (!lid) return;
+            try { const m = JSON.parse(localStorage.getItem('att_pick_repeat') || '{}'); m[lid] = true; localStorage.setItem('att_pick_repeat', JSON.stringify(m)); } catch (e) {}
+            attState.pickExhausted = false;
+            showToast('التكرار بقى مسموح — دوس اسحب طالب عشوائي', 'success');
             attRender();
         }
         function attPickDraw() {
             const l = attLecture(attState.openId); if (!l) return;
             const pool = attPickPool(l);
-            const use = attPickRepeat(l.id) ? pool.all : (pool.fresh.length ? pool.fresh : pool.all);
-            if (!use.length) { showToast('مفيش طلاب مسجلين حضور في المحاضرة دي لسه', 'warning'); return; }
+            if (!pool.all.length) { showToast('مفيش طلاب مسجلين حضور في المحاضرة دي لسه', 'warning'); return; }
+            const rep = attPickRepeat(l.id);
+            const use = rep ? pool.all : pool.fresh;
+            if (!use.length) {
+                attState.pickExhausted = true;
+                showToast('كل الطلاب اتسحبوا — مفيش حد جديد. لو عايز تسحب حد تاني خلّي «تكرار نفس الطالب» مسموح.', 'warning');
+                attRender();
+                return;
+            }
             const r = use[Math.floor(Math.random() * use.length)];
-            attState.pick = { name: r.name || '', sid: r.sid || '', recordId: r.id, at: Date.now(), reused: !attPickRepeat(l.id) && !pool.fresh.length };
+            attState.pick = { name: r.name || '', sid: r.sid || '', recordId: r.id, at: Date.now() };
+            attState.pickPts = 0; attState.pickCustom = false;
             attRender();
         }
         function attPickSetPts(v) { attState.pickPts = Math.abs(Number(v) || 1); attState.pickCustom = false; attRender(); }
@@ -20168,7 +20184,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             el.classList.toggle('bg-white', !v);
         }
         function attPickZero() {
-            attState.pick = null;
+            attState.pick = null; attState.pickPts = 0; attState.pickCustom = false;
             showToast('صفر — مفيش حاجة اتسجلت', 'info');
             attRender();
         }
@@ -20225,6 +20241,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             if (!r) return;
             attState.pick = { name: r.name || '', sid: r.sid || '', recordId: r.id, at: Date.now(), manual: true };
             attState.pickSearch = '';
+            attState.pickPts = 0; attState.pickCustom = false;
             attRender();
         }
         function attPickClear() { attState.pick = null; attState.pickSearch = ''; attRender(); }
@@ -20236,14 +20253,24 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const rep = attPickRepeat(l.id);
             const setRow = '<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 mb-3">' +
                 '<span class="text-[0.6875rem] font-bold text-slate-600">إعدادات السحب: تكرار نفس الطالب</span>' +
-                '<button type="button" onclick="attPickRepeatToggle()" class="text-xs font-bold px-3 py-2 rounded-lg border transition ' + (rep ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300') + '">' + (rep ? 'مسموح' : 'ممنوع') + '</button>' +
-                '</div>';
+                '<label class="flex items-center gap-2 cursor-pointer">' +
+                '<span class="text-xs font-extrabold ' + (rep ? 'text-emerald-700' : 'text-slate-500') + '">' + (rep ? 'مسموح' : 'ممنوع') + '</span>' +
+                '<input type="checkbox" id="att-pick-rep" role="switch" class="tgl tgl-green" ' + (rep ? 'checked' : '') + ' onchange="attPickRepeatToggle()">' +
+                '</label>' +
+                '</div>' +
+                (attState.pickExhausted && !attState.pick
+                    ? '<div class="rounded-2xl border-2 border-amber-400/70 bg-amber-400/10 p-4 space-y-2 mb-3">' +
+                      '<div class="text-xs font-extrabold text-amber-200">كل الطلاب اتسحبوا قبل كده</div>' +
+                      '<p class="text-[0.6875rem] font-bold text-amber-100/90 leading-relaxed">التكرار ممنوع، فمفيش حد جديد يتسحب. لو عايز تسحب حد تاني خلّي التكرار مسموح.</p>' +
+                      '<button type="button" onclick="attPickAllowRepeat()" class="bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition">خلّي التكرار مسموح</button>' +
+                      '</div>'
+                    : '');
             const stage = cur
                 ? setRow + '<div class="rounded-2xl border-2 border-primary-500/40 bg-primary-50 p-5 text-center space-y-1">' +
                   '<div class="text-[0.6875rem] font-bold text-primary-700">' + (cur.manual ? 'الطالب اللي اخترته' : 'الطالب المختار') + '</div>' +
                   '<div class="text-2xl font-extrabold text-slate-900 break-words">' + attEsc(cur.name || '—') + '</div>' +
                   '<div class="text-xs font-bold text-slate-600" dir="ltr">' + attEsc(cur.sid || '') + '</div>' +
-                  (cur.reused ? '<div class="text-[0.6875rem] text-amber-700 font-bold mt-1">كل الطلاب اتسحبوا قبل كده</div>' : '') +
+
                   '</div>' +
                   '<div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">' +
                   '<div class="text-xs font-extrabold text-slate-900">عدد النقاط</div>' +
