@@ -19532,8 +19532,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 });
                 inp.value = '';
                 attShowNewForm(false);
-                attState.openId = id; attState.qrOpen = false;
-                showToast('تم إنشاء المحاضرة — افتح تاب "الكود" عشان تشغّله وقت الحضور', 'success');
+                attState.openId = id; attState.qrOpen = true; attState.tab = 'qr';
+                showToast('تم إنشاء المحاضرة — شغّل الكود وقت الحضور', 'success');
                 attRender();
             } catch (e) {
                 console.warn('create lecture', e);
@@ -19541,7 +19541,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             } finally { btn.disabled = false; btn.textContent = 'حفظ المحاضرة'; }
         }
         function attOpenLecture(id) {
-            attState.openId = id; attState.qrOpen = false; attState.tab = 'att';
+            attState.openId = id; attState.qrOpen = true; attState.tab = 'qr';
             attRender();
             try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
         }
@@ -19972,10 +19972,11 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             attRender();
         }
 
-        function attSubBtn(id, tab, label, icon) {
+        function attSubBtn(id, tab, label, icon, dot) {
             const on = attState.tab === tab;
             const cls = 'flex-1 px-0.5 py-3 rounded-lg text-[0.6875rem] sm:text-sm font-bold transition text-center whitespace-nowrap ' + (on ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900');
-            return '<button type="button" id="' + id + '" onclick="attSub(\'' + tab + '\')" class="' + cls + '">' + label + '</button>';
+            const led = dot ? '<span class="inline-block w-2 h-2 rounded-full align-middle ml-1.5 ' + dot + '"></span>' : '';
+            return '<button type="button" id="' + id + '" onclick="attSub(\'' + tab + '\')" class="' + cls + '">' + led + label + '</button>';
         }
 
         function attMenuToggle(id) {
@@ -19988,11 +19989,11 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         function attRenderPanels(l) {
             const nav = document.getElementById('att-subnav');
             if (nav) nav.innerHTML =
+                attSubBtn('att-sub-qr', 'qr', 'الكود', 'qr-code', attStateOf(l) === 'on' ? 'bg-emerald-400' : 'bg-rose-500') +
                 attSubBtn('att-sub-att', 'att', 'الحضور', 'users') +
                 attSubBtn('att-sub-poll', 'poll', 'تصويت', 'bar-chart-3') +
                 attSubBtn('att-sub-pick', 'pick', 'اختيار طالب', 'shuffle') +
-                attSubBtn('att-sub-report', 'report', 'التقرير', 'file-text') +
-                attSubBtn('att-sub-qr', 'qr', 'الكود', 'qr-code');
+                attSubBtn('att-sub-report', 'report', 'التقرير', 'file-text');
             const set = (id, show) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !show); };
             const t = attState.tab || 'att';
             set('att-panel-att', t === 'att');
