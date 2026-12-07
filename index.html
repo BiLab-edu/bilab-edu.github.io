@@ -1239,15 +1239,40 @@
                             <button type="button" onclick="attSettingsOpen(attState.openId)" title="إعدادات المحاضرة" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition"><i data-lucide="settings" class="w-4 h-4"></i></button>
                             <input type="file" id="att-import-file" accept=".xlsx,.xls,.csv" class="hidden" onchange="attImportFile(this)">
                         </div>
-                        <button type="button" onclick="attOpenQr(attState.openId)" class="w-full bg-primary-600 hover:bg-primary-700 text-white text-base font-extrabold px-4 py-4 rounded-xl shadow transition flex items-center justify-center gap-2"><i data-lucide="qr-code" class="w-5 h-5"></i><span>كود المحاضرة</span></button>
                     </div>
 
                     <div class="px-4 pt-4 border-b border-slate-100">
-                        <div id="att-subnav" class="bg-slate-100 rounded-xl p-1 border border-slate-200/80 grid grid-cols-4 gap-1 w-full"></div>
+                        <div id="att-subnav" class="bg-slate-100 rounded-xl p-1 border border-slate-200/80 grid grid-cols-5 gap-1 w-full"></div>
                     </div>
 
                     <div id="att-panel-att">
-                    <div id="att-qr-wrap" class="hidden border-b border-slate-100 bg-slate-50/60 p-4 sm:p-5">
+                    <div class="p-4">
+                        <div class="flex flex-wrap items-center gap-2 mb-3">
+                            <button type="button" onclick="attImportPick()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5"><i data-lucide="upload" class="w-4 h-4"></i><span>إضافة طلاب (إكسل)</span></button>
+                            <button type="button" onclick="attExportLecture(attState.openId)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i><span>تنزيل طلاب المحاضرة (إكسل)</span></button>
+                        </div>
+                        <div id="att-rec-empty" class="py-8 text-center space-y-2">
+                            <div class="mx-auto w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center"><i data-lucide="users" class="w-6 h-6"></i></div>
+                            <p class="text-xs font-bold text-slate-500">مفيش حد سجل حضور لسه</p>
+                            <p class="text-[0.6875rem] text-slate-400">شغّل كود المحاضرة، أو استورد ملف Excel فيه الاسم والرقم المميز.</p>
+                        </div>
+                        <div id="att-rec-table" class="hidden">
+                            <div class="flex items-center gap-3 px-4 pb-2 text-[0.6875rem] font-bold text-slate-400">
+                                <span class="w-6 shrink-0">#</span>
+                                <span class="flex-1">الاسم والرقم المميز</span>
+                                <span class="shrink-0">الوقت</span>
+                                <span class="w-8 shrink-0"></span>
+                            </div>
+                            <div id="att-rec-rows" class="divide-y divide-slate-100"></div>
+                        </div>
+                    </div>
+                    </div>
+
+                    <div id="att-panel-poll" class="hidden p-4"></div>
+                    <div id="att-panel-pick" class="hidden p-4"></div>
+                    <div id="att-panel-report" class="hidden p-4"></div>
+                    <div id="att-panel-qr" class="hidden">
+                    <div id="att-qr-wrap" class="p-4 sm:p-5">
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <div class="flex items-center gap-2.5">
                                 <div class="bg-primary-100 text-primary-700 p-2 rounded-xl"><i data-lucide="qr-code" class="w-5 h-5"></i></div>
@@ -1258,7 +1283,6 @@
                             </div>
                             <div class="flex items-center gap-2">
                                 <span id="att-qr-status"></span>
-                                <button type="button" onclick="attCloseQr()" class="text-xs font-bold text-slate-600 hover:bg-slate-100 px-3 py-2 rounded-lg border border-slate-200 bg-white transition">قفل اللوحة</button>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
@@ -1299,32 +1323,7 @@
                             </div>
                         </div>
                     </div>
-
-                    <div class="p-4">
-                        <div class="flex flex-wrap items-center gap-2 mb-3">
-                            <button type="button" onclick="attImportPick()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5"><i data-lucide="upload" class="w-4 h-4"></i><span>إضافة طلاب (إكسل)</span></button>
-                            <button type="button" onclick="attExportLecture(attState.openId)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i><span>تنزيل طلاب المحاضرة (إكسل)</span></button>
-                        </div>
-                        <div id="att-rec-empty" class="py-8 text-center space-y-2">
-                            <div class="mx-auto w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center"><i data-lucide="users" class="w-6 h-6"></i></div>
-                            <p class="text-xs font-bold text-slate-500">مفيش حد سجل حضور لسه</p>
-                            <p class="text-[0.6875rem] text-slate-400">شغّل كود المحاضرة، أو استورد ملف Excel فيه الاسم والرقم المميز.</p>
-                        </div>
-                        <div id="att-rec-table" class="hidden">
-                            <div class="flex items-center gap-3 px-4 pb-2 text-[0.6875rem] font-bold text-slate-400">
-                                <span class="w-6 shrink-0">#</span>
-                                <span class="flex-1">الاسم والرقم المميز</span>
-                                <span class="shrink-0">الوقت</span>
-                                <span class="w-8 shrink-0"></span>
-                            </div>
-                            <div id="att-rec-rows" class="divide-y divide-slate-100"></div>
-                        </div>
                     </div>
-                    </div>
-
-                    <div id="att-panel-poll" class="hidden p-4"></div>
-                    <div id="att-panel-pick" class="hidden p-4"></div>
-                    <div id="att-panel-report" class="hidden p-4"></div>
                 </div>
             </div>
         </section>
@@ -19460,9 +19459,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 '<button type="button" onclick="attDeleteRecord(\'' + l.id + '\',\'' + r.id + '\')" class="text-[0.6875rem] font-bold text-rose-700 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg transition shrink-0">حذف</button>' +
                 '</div>').join('');
 
-            const qrWrap = document.getElementById('att-qr-wrap');
-            qrWrap.classList.toggle('hidden', !attState.qrOpen);
-            if (attState.qrOpen) attRenderQr(l);
+            try { attRenderQr(l); } catch (e) { console.warn('qr', e); }
             try { if (typeof attRenderPanels === 'function') attRenderPanels(l); } catch (e) { console.warn('panels', e); }
         }
 
@@ -19502,7 +19499,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 chip.innerHTML = attCountChip(n) + attChip(attStateOf(l), l) +
                     '<span class="text-[0.6875rem] text-slate-500 font-bold">اتعملت ' + attDay(l.createdAtMs) + '</span>';
             }
-            if (attState.qrOpen) {
+            {
                 const c2 = document.getElementById('att-qr-status');
                 if (c2) c2.innerHTML = attChip(attStateOf(l), l);
             }
@@ -19536,7 +19533,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 inp.value = '';
                 attShowNewForm(false);
                 attState.openId = id; attState.qrOpen = false;
-                showToast('تم إنشاء المحاضرة — دوس على "كود المحاضرة" عشان تشغّله وقت الحضور', 'success');
+                showToast('تم إنشاء المحاضرة — افتح تاب "الكود" عشان تشغّله وقت الحضور', 'success');
                 attRender();
             } catch (e) {
                 console.warn('create lecture', e);
@@ -19544,7 +19541,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             } finally { btn.disabled = false; btn.textContent = 'حفظ المحاضرة'; }
         }
         function attOpenLecture(id) {
-            attState.openId = id; attState.qrOpen = false;
+            attState.openId = id; attState.qrOpen = false; attState.tab = 'att';
             attRender();
             try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
         }
@@ -19606,8 +19603,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         }
 
         // ---------- كود الحضور ----------
-        function attOpenQr(id) { attState.openId = id; attState.qrOpen = true; attState.tab = 'att'; attRender(); try { document.getElementById('att-qr-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
-        function attCloseQr() { attState.qrOpen = false; attRender(); }
+        function attOpenQr(id) { attState.openId = id; attState.qrOpen = true; attState.tab = 'qr'; attRender(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }
+        function attCloseQr() { attState.qrOpen = false; attState.tab = 'att'; attRender(); }
         async function attSetQr(id, on, opt) {
             const l = attLecture(id); if (!l) return;
             opt = opt || {};
@@ -19977,7 +19974,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 
         function attSubBtn(id, tab, label, icon) {
             const on = attState.tab === tab;
-            const cls = 'flex-1 px-1 py-3 rounded-lg text-xs sm:text-sm font-bold transition text-center ' + (on ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900');
+            const cls = 'flex-1 px-0.5 py-3 rounded-lg text-[0.6875rem] sm:text-sm font-bold transition text-center whitespace-nowrap ' + (on ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900');
             return '<button type="button" id="' + id + '" onclick="attSub(\'' + tab + '\')" class="' + cls + '">' + label + '</button>';
         }
 
@@ -19994,17 +19991,20 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 attSubBtn('att-sub-att', 'att', 'الحضور', 'users') +
                 attSubBtn('att-sub-poll', 'poll', 'تصويت', 'bar-chart-3') +
                 attSubBtn('att-sub-pick', 'pick', 'اختيار طالب', 'shuffle') +
-                attSubBtn('att-sub-report', 'report', 'التقرير', 'file-text');
+                attSubBtn('att-sub-report', 'report', 'التقرير', 'file-text') +
+                attSubBtn('att-sub-qr', 'qr', 'الكود', 'qr-code');
             const set = (id, show) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !show); };
             const t = attState.tab || 'att';
             set('att-panel-att', t === 'att');
             set('att-panel-poll', t === 'poll');
             set('att-panel-pick', t === 'pick');
             set('att-panel-report', t === 'report');
+            set('att-panel-qr', t === 'qr');
             const fill = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
             if (t === 'poll') fill('att-panel-poll', attPollPanel(l));
             if (t === 'pick') fill('att-panel-pick', attPickPanel(l));
             if (t === 'report') fill('att-panel-report', attReportPanel(l));
+            if (t === 'qr') { try { attRenderQr(l); } catch (e) {} }
         }
 
         // ---------------- تصويت ----------------
