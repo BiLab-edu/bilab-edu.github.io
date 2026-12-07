@@ -92,6 +92,7 @@
         .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
 
         /* ====== الثيم الداكن وخلفية الخطوط (مطابقة لملف الفتحة) ====== */
+        html { scrollbar-gutter: stable; }
         html body:not(#_) { background-color: #0b0f19; color: #e2e8f0; }
         #indigo-lines-bg {
             position: fixed; inset: 0; width: 100vw; height: 100vh;
@@ -289,7 +290,7 @@
                     </button>
                     <button onclick="handleNavClick('tools')" id="tab-tools" class="nav-btn w-full sm:w-auto hidden flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all relative">
                         <i data-lucide="wrench" class="w-4 h-4"></i>
-                        <span>أدوات الدكتور</span>
+                        <span>أدوات الدكتور في المحاضرة</span>
                     </button>
                 </nav>
 
@@ -1183,12 +1184,9 @@
                     <div class="flex items-center gap-3">
                         <div class="bg-primary-100 text-primary-700 p-2.5 rounded-xl"><i data-lucide="wrench" class="w-6 h-6"></i></div>
                         <div>
-                            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">أدوات الدكتور</h2>
+                            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">أدوات الدكتور في المحاضرة</h2>
                             <p class="text-xs text-slate-500 mt-0.5">أدوات بتوفر وقتك في الشغل اليومي على المنصة.</p>
                         </div>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" class="rounded-xl px-3.5 py-2 text-xs font-bold bg-primary-50 text-primary-700 border border-primary-200 flex items-center gap-1.5"><i data-lucide="user-check" class="w-4 h-4"></i><span>الحضور</span></button>
                     </div>
                 </div>
             </div>
@@ -1262,6 +1260,11 @@
                         </div>
                     </div>
 
+                    <div class="px-4 pt-4 border-b border-slate-100">
+                        <div id="att-subnav" class="bg-slate-100 rounded-xl p-1 border border-slate-200/80 inline-flex flex-wrap gap-1"></div>
+                    </div>
+
+                    <div id="att-panel-att">
                     <div id="att-qr-wrap" class="hidden border-b border-slate-100 bg-slate-50/60 p-4 sm:p-5">
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <div class="flex items-center gap-2.5">
@@ -1331,6 +1334,11 @@
                             <div id="att-rec-rows" class="divide-y divide-slate-100"></div>
                         </div>
                     </div>
+                    </div>
+
+                    <div id="att-panel-poll" class="hidden p-4"></div>
+                    <div id="att-panel-pick" class="hidden p-4"></div>
+                    <div id="att-panel-report" class="hidden p-4"></div>
                 </div>
             </div>
         </section>
@@ -4700,8 +4708,8 @@
 (function(){
   var pre=document.getElementById('bl5'); if(!pre) return;
   try{
-    var W=window.innerWidth,H=window.innerHeight,cx=W/2,cy=H/2,NS='http://www.w3.org/2000/svg';
-    var svg=document.createElementNS(NS,'svg'); svg.setAttribute('class','bl5-svg'); svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.setAttribute('aria-hidden','true');
+    var W=document.documentElement.clientWidth||window.innerWidth,H=document.documentElement.clientHeight||window.innerHeight,cx=W/2,cy=H/2,NS='http://www.w3.org/2000/svg';
+    var svg=document.createElementNS(NS,'svg'); svg.setAttribute('class','bl5-svg'); svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.setAttribute('aria-hidden','true'); svg.setAttribute('preserveAspectRatio','xMidYMid meet');
     svg.innerHTML='<defs><linearGradient id="bl5g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="'+W+'" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs>';
     var G=[
       {x:0,p:[[[0,5],[0,0],[2,0],[3,1],[3,2],[2,2.5],[3,3],[3,4],[2,5],[0,5]],[[0,2.5],[2,2.5]]]},
@@ -4729,12 +4737,21 @@
   var go=function(){
     setTimeout(function(){pre.classList.add('go');},200);
     setTimeout(function(){pre.classList.add('fat');},1700);
-    setTimeout(function(){pre.classList.add('open');},3200);
-    setTimeout(function(){pre.classList.add('done');},4150);
+    // المحتوى بيظهر مع فتح الستارة: الستارة تفتح أول ما الصفحة تكون جاهزة
+    var startOpen=function(){
+      document.body.classList.add('loaded');
+      setTimeout(function(){
+        pre.classList.add('open');
+        setTimeout(function(){pre.classList.add('done');},950);
+      },400);
+    };
+    setTimeout(function(){
+      if(document.readyState==='complete') startOpen();
+      else window.addEventListener('load',startOpen,{once:true});
+    },3200);
   };
-  if(document.readyState==='complete') go(); else window.addEventListener('load',go);
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go,{once:true}); else go();
 })();
-        window.addEventListener("load", () => { setTimeout(() => { document.body.classList.add("loaded"); }, 2800); });
 
         // =========================================================================
         // v27: نظام الدكاترة المتعددين + الأدمن العام
@@ -19442,6 +19459,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const qrWrap = document.getElementById('att-qr-wrap');
             qrWrap.classList.toggle('hidden', !attState.qrOpen);
             if (attState.qrOpen) attRenderQr(l);
+            try { if (typeof attRenderPanels === 'function') attRenderPanels(l); } catch (e) { console.warn('panels', e); }
         }
 
         function attRenderQr(l) {
@@ -19557,7 +19575,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         }
 
         // ---------- كود الحضور ----------
-        function attOpenQr(id) { attState.openId = id; attState.qrOpen = true; attRender(); try { document.getElementById('att-qr-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+        function attOpenQr(id) { attState.openId = id; attState.qrOpen = true; attState.tab = 'att'; attRender(); try { document.getElementById('att-qr-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
         function attCloseQr() { attState.qrOpen = false; attRender(); }
         async function attSetQr(id, on, opt) {
             const l = attLecture(id); if (!l) return;
@@ -19667,6 +19685,13 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             ws['!cols'] = [{ wch: 34 }, { wch: 18 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'الحضور');
+            // النقاط: الطلاب اللي أخدوا بونص أو خصم بس — اللي مالهمش حاجة مش بيظهروا
+            const kRows = (typeof attPointRows === 'function') ? attPointRows(id) : [];
+            if (kRows.length) {
+                const kws = XLSX.utils.json_to_sheet(kRows, { header: ['الاسم', 'الرقم المميز', 'بونص', 'خصم'] });
+                kws['!cols'] = [{ wch: 34 }, { wch: 18 }, { wch: 10 }, { wch: 10 }];
+                XLSX.utils.book_append_sheet(wb, kws, 'النقاط');
+            }
             XLSX.writeFile(wb, 'حضور_' + attSafeName(l.title) + '_' + attStamp() + '.xlsx');
             showToast('نزل ملف الحضور (' + rows.length + ' طالب)', 'success');
         }
@@ -19771,7 +19796,9 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             attStart, attStop, attRender, attShowNewForm, attCreateLecture, attOpenLecture, attBack,
             attDeleteLecture, attDeleteRecord, attOpenQr, attCloseQr, attSetQr, attSetDuration, attRotateToken,
             attCopyLink, attDownloadQrImage, attExportLecture, attDownloadTemplate, attImportPick, attImportFile,
-            attStudentOpen, attStudentSubmit
+            attStudentOpen, attStudentSubmit,
+            attSub, attPollSave, attPollToggle, attPollEditOn, attPollCancelEdit, attPollNew, attPollExport, attPollVote,
+            attPickDraw, attPickAward, attPickDelete, attReportExport, attReportPrint
         });
 
         // ---------- الطالب: تسجيل الحضور من الكود ----------
@@ -19807,6 +19834,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             if (!L.t || lec.qrToken !== L.t) { attStuErr('qr-code', 'الكود ده قديم', 'الدكتور غيّر كود المحاضرة. امسح الكود الجديد اللي على الشاشة.', false); return true; }
             if (!lec.qrOn) { attStuErr('lock', 'الكود مقفول', 'الدكتور قفل تسجيل الحضور دلوقتي. جرب تاني لما يفتحه.', true); return true; }
             if (lec.qrUntilMs && Date.now() >= lec.qrUntilMs) { attStuErr('timer-off', 'انتهت مدة الكود', 'مدة تسجيل الحضور خلصت. اطلب من الدكتور يعرض الكود تاني.', true); return true; }
+            try {
+                const ps = await getDoc(doc(fbDb, 'attPolls', L.id));
+                if (ps.exists()) { attState.polls = attState.polls || {}; attState.polls[L.id] = Object.assign({ id: L.id }, ps.data()); }
+            } catch (e) { console.warn('att poll read', e); }
             let docName = '';
             try { const ds = await getDoc(doc(fbDb, 'publicDoctors', lec.doctorUid)); if (ds.exists()) docName = ds.data().name || ''; } catch (e) {}
             attState.stu = { id: L.id, t: L.t, lec, docName };
@@ -19820,7 +19851,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 '<input type="text" id="att-stu-sid" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="اكتب رقمك" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-primary-500 outline-none"></div>' +
                 '<button type="button" id="att-stu-btn" onclick="attStudentSubmit()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-5 py-3 rounded-xl text-sm shadow transition flex items-center justify-center gap-2"><i data-lucide="user-check" class="w-4 h-4"></i><span>تسجيل حضور المحاضرة</span></button>' +
                 '<p class="text-[0.6875rem] text-slate-500 text-center leading-relaxed">اسمك ورقمك المميز بس هما اللي الدكتور هيشوفهم، وبيتسجلوا في المحاضرة دي لوحدها.</p>' +
-                '</div>');
+                '</div>' + (typeof attStuPollCard === 'function' ? attStuPollCard() : ''));
             try { document.getElementById('att-stu-name').focus(); } catch (e) {}
             return true;
         }
@@ -19838,11 +19869,13 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                     doctorUid: st.lec.doctorUid, lectureId: st.id, name, sid,
                     token: st.t, createdAtMs: Date.now()
                 });
+                attState.stuKnown = { name: name, sid: sid };
                 attStuBox('<div class="text-center space-y-3 py-3">' +
                     '<div class="mx-auto w-16 h-16 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-9 h-9"></i></div>' +
                     '<h3 class="text-lg font-extrabold text-slate-900">تم تسجيل حضورك</h3>' +
                     '<p class="text-xs text-slate-500 font-bold">' + attEsc(name) + ' • <span dir="ltr">' + attEsc(sid) + '</span></p>' +
-                    '<p class="text-xs text-slate-500 leading-relaxed">' + attEsc(st.lec.title || 'المحاضرة') + ' — اسمك ظهر عند الدكتور على طول.</p></div>');
+                    '<p class="text-xs text-slate-500 leading-relaxed">' + attEsc(st.lec.title || 'المحاضرة') + ' — اسمك ظهر عند الدكتور على طول.</p></div>' +
+                    (typeof attStuPollCard === 'function' ? '<div class="mt-4">' + attStuPollCard() + '</div>' : ''));
             } catch (e) {
                 console.warn('att submit', e);
                 // نعرف السبب: هل الكود اتقفل/اتغير، ولا الطالب مسجل بالفعل؟
@@ -19853,6 +19886,447 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 if (l2 && (!l2.qrOn || (l2.qrUntilMs && Date.now() >= l2.qrUntilMs))) { showToast('تسجيل الحضور قفل — كلم الدكتور', 'danger'); return; }
                 if (l2 && l2.qrToken !== st.t) { showToast('الكود ده قديم — امسح الكود الجديد', 'danger'); return; }
                 showToast('الرقم المميز ده مسجل بالفعل في المحاضرة دي', 'warning');
+            }
+        }
+
+        // =====================================================================
+        // v28.65 — أدوات الدكتور: تصويت + اختيار طالب + تقرير المحاضرة
+        // التصويت والنقاط سجل مشاركة للمحاضرة بس — مفيش أي لمسة على الامتحانات
+        // أو الدرجات أو التسليمات.
+        // =====================================================================
+        const ATT_P = 'attPolls';
+        const ATT_V = 'attPollVotes';
+        const ATT_K = 'attPicks';
+        attState.polls = attState.polls || {};
+        attState.votes = attState.votes || {};
+        attState.picks = attState.picks || {};
+        attState.tab = attState.tab || 'att';
+        attState.pick = attState.pick || null;
+        attState.pollEdit = false;
+
+        function attPoll(lid) { return (attState.polls || {})[lid] || null; }
+        function attVotes(lid) {
+            const p = attPoll(lid);
+            const round = p ? (p.round || 1) : 1;
+            return ((attState.votes || {})[lid] || []).filter(v => (v.round || 1) === round);
+        }
+        function attPicksOf(lid) { return ((attState.picks || {})[lid] || []).slice(); }
+        function attPointsFor(lid) {
+            const map = {};
+            attPicksOf(lid).forEach(p => { const k = attSidKey(p.sid); map[k] = (map[k] || 0) + Number(p.points || 0); });
+            return map;
+        }
+        // النقاط في الإكسيل: الطلاب اللي أخدوا بونص أو خصم بس
+        function attPointRows(lid) {
+            const seen = {};
+            attPicksOf(lid).forEach(p => {
+                const k = attSidKey(p.sid);
+                if (!seen[k]) seen[k] = { name: p.name || '', sid: p.sid || '', bonus: 0, ded: 0 };
+                const v = Number(p.points || 0);
+                if (v > 0) seen[k].bonus += v; else if (v < 0) seen[k].ded += v;
+            });
+            return Object.keys(seen).map(k => seen[k]).filter(x => x.bonus !== 0 || x.ded !== 0)
+                .map(x => ({ 'الاسم': x.name, 'الرقم المميز': x.sid, 'بونص': x.bonus || '', 'خصم': x.ded || '' }));
+        }
+        function attTotalPoints(lid) { return attPicksOf(lid).reduce((a, p) => a + Number(p.points || 0), 0); }
+        // البونص والخصم منفصلين — مفيش إجمالي صافي
+        function attPointsSplit(lid) {
+            let bonus = 0, ded = 0;
+            attPicksOf(lid).forEach(p => { const v = Number(p.points || 0); if (v > 0) bonus += v; else if (v < 0) ded += v; });
+            return { bonus: bonus, ded: ded };
+        }
+        function attPts2(n) { const v = Math.round(Number(n || 0) * 100) / 100; return (v > 0 ? '+' : '') + v; }
+
+        function attSub(tab) { attState.tab = tab; if (tab !== 'poll') attState.pollEdit = false; attRender(); }
+
+        function attSubBtn(id, tab, label, icon) {
+            const on = attState.tab === tab;
+            const cls = on
+                ? 'rounded-lg px-3 py-1.5 text-[0.6875rem] sm:text-xs font-bold bg-primary-600 text-white shadow-sm flex items-center gap-1.5'
+                : 'rounded-lg px-3 py-1.5 text-[0.6875rem] sm:text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+            return '<button type="button" id="' + id + '" onclick="attSub(\'' + tab + '\')" class="' + cls + '"><i data-lucide="' + icon + '" class="w-3.5 h-3.5"></i><span>' + label + '</span></button>';
+        }
+
+        // تبديل لوحات المحاضرة: الحضور / التصويت / الاختيار / التقرير
+        function attRenderPanels(l) {
+            const nav = document.getElementById('att-subnav');
+            if (nav) nav.innerHTML =
+                attSubBtn('att-sub-att', 'att', 'الحضور', 'users') +
+                attSubBtn('att-sub-poll', 'poll', 'تصويت', 'bar-chart-3') +
+                attSubBtn('att-sub-pick', 'pick', 'اختيار طالب', 'shuffle') +
+                attSubBtn('att-sub-report', 'report', 'التقرير', 'file-text');
+            const set = (id, show) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !show); };
+            const t = attState.tab || 'att';
+            set('att-panel-att', t === 'att');
+            set('att-panel-poll', t === 'poll');
+            set('att-panel-pick', t === 'pick');
+            set('att-panel-report', t === 'report');
+            const fill = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+            if (t === 'poll') fill('att-panel-poll', attPollPanel(l));
+            if (t === 'pick') fill('att-panel-pick', attPickPanel(l));
+            if (t === 'report') fill('att-panel-report', attReportPanel(l));
+        }
+
+        // ---------------- تصويت ----------------
+        function attPollForm(p) {
+            const opts = (p && Array.isArray(p.options) && p.options.length ? p.options : ['', '']).concat(['', '', '', '']).slice(0, 6);
+            const rows = opts.map((o, i) => '<div class="flex items-center gap-2">' +
+                '<span class="w-5 text-[0.6875rem] font-bold text-slate-400 shrink-0">' + (i + 1) + '</span>' +
+                '<input type="text" id="att-poll-opt-' + i + '" value="' + attEsc(o || '') + '" placeholder="اختيار ' + (i + 1) + '" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-primary-500 outline-none">' +
+                '</div>').join('');
+            return '<div class="space-y-3">' +
+                '<div><label class="block text-xs font-extrabold text-slate-900 mb-1">السؤال</label>' +
+                '<input type="text" id="att-poll-q" value="' + attEsc(p ? (p.question || '') : '') + '" placeholder="اكتب سؤال التصويت" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:ring-2 focus:ring-primary-500 outline-none"></div>' +
+                '<div><label class="block text-xs font-extrabold text-slate-900 mb-1">الاختيارات <span class="text-slate-400 font-bold">(من 2 لـ 6 — سيب الباقي فاضي)</span></label>' +
+                '<div class="space-y-2">' + rows + '</div></div>' +
+                '<div class="flex flex-wrap gap-2">' +
+                '<button type="button" onclick="attPollSave()" class="bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center gap-1.5"><i data-lucide="check" class="w-4 h-4"></i><span>' + (p ? 'حفظ' : 'ابدأ التصويت') + '</span></button>' +
+                (p ? '<button type="button" onclick="attPollCancelEdit()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl transition">إلغاء</button>' : '') +
+                '</div></div>';
+        }
+
+        function attPollPanel(l) {
+            const p = attPoll(l.id);
+            if (!p || attState.pollEdit) return '<div class="space-y-3">' + (p ? '' : '<p class="text-xs text-slate-500 leading-relaxed">سؤال واحد واختيارات من 2 لـ 6. الطلاب المسجلين حضورهم في المحاضرة دي بس هما اللي يقدروا يصوتوا، من نفس رابط المحاضرة على موبايلهم.</p>') + attPollForm(attState.pollEdit ? p : null) + '</div>';
+            const votes = attVotes(l.id);
+            const total = votes.length;
+            const counts = (p.options || []).map((_, i) => votes.filter(v => Number(v.choice) === i).length);
+            const bars = (p.options || []).map((o, i) => {
+                const n = counts[i];
+                const pct = total ? Math.round((n / total) * 100) : 0;
+                return '<div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">' +
+                    '<div class="flex items-center justify-between gap-3">' +
+                    '<div class="text-xs font-extrabold text-slate-900 min-w-0 break-words">' + attEsc(o) + '</div>' +
+                    '<div class="text-[0.6875rem] font-bold text-slate-500 shrink-0">' + n + ' صوت • ' + pct + '%</div></div>' +
+                    '<div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-primary-500" style="width:' + pct + '%"></div></div>' +
+                    '</div>';
+            }).join('');
+            return '<div class="space-y-4">' +
+                '<div class="flex flex-wrap items-start justify-between gap-3">' +
+                '<div class="min-w-0"><div class="text-sm font-extrabold text-slate-900 break-words">' + attEsc(p.question || '') + '</div>' +
+                '<div class="text-[0.6875rem] text-slate-500 mt-1">' + (p.open ? 'التصويت شغال' : 'التصويت مقفول') + ' • ' + total + ' صوت • الجولة ' + (p.round || 1) + '</div></div>' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                '<input type="checkbox" role="switch" class="tgl tgl-green" ' + (p.open ? 'checked' : '') + ' onchange="attPollToggle(this.checked)">' +
+                '<button type="button" onclick="attPollEditOn()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5"><i data-lucide="pencil" class="w-4 h-4"></i><span>تعديل</span></button>' +
+                '<button type="button" onclick="attPollNew()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i><span>تصويت جديد</span></button>' +
+                '<button type="button" onclick="attPollExport()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-xl shadow transition flex items-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i><span>تصدير النتيجة</span></button>' +
+                '</div></div>' +
+                '<div class="space-y-2">' + bars + '</div>' +
+                (total ? '<details class="rounded-xl border border-slate-200 bg-white p-3"><summary class="text-xs font-extrabold text-slate-900 cursor-pointer">مين صوّت (' + total + ')</summary><div class="mt-2 space-y-1">' +
+                    votes.map(v => '<div class="flex items-center justify-between gap-2 text-[0.6875rem]"><span class="font-bold text-slate-800 truncate">' + attEsc(v.name || '—') + '</span><span class="text-slate-500 shrink-0" dir="ltr">' + attEsc(v.sid || '') + '</span><span class="text-slate-400 shrink-0">' + attEsc((p.options || [])[Number(v.choice)] || '') + '</span></div>').join('') +
+                    '</div></details>' : '') +
+                '</div>';
+        }
+
+        function attPollEditOn() { attState.pollEdit = true; attRender(); }
+        function attPollCancelEdit() { attState.pollEdit = false; attRender(); }
+        function attPollNew() { attState.pollEdit = true; attState.polls[attState.openId] = null; attRender(); }
+
+        async function attPollSave() {
+            const l = attLecture(attState.openId); if (!l) return;
+            const uid = window.__myUid; if (!uid) { showToast('لازم تسجل دخول الدكتور الأول', 'danger'); return; }
+            const q = String((document.getElementById('att-poll-q') || {}).value || '').trim();
+            const opts = [];
+            for (let i = 0; i < 6; i++) {
+                const el = document.getElementById('att-poll-opt-' + i);
+                const v = el ? String(el.value || '').trim() : '';
+                if (v) opts.push(v);
+            }
+            if (q.length < 3) { showToast('اكتب سؤال التصويت', 'warning'); return; }
+            if (opts.length < 2) { showToast('محتاج اختيارين على الأقل', 'warning'); return; }
+            const old = attPoll(l.id);
+            const sameOpts = old && Array.isArray(old.options) && old.options.length === opts.length && old.options.every((o, i) => o === opts[i]);
+            const reset = !old || !sameOpts;
+            if (old && !sameOpts) {
+                const ok = await showConfirmModal({ title: 'تغيير الاختيارات', message: 'الاختيارات اتغيرت، فالأصوات القديمة هتتمسح وتبدأ جولة جديدة. تحب تكمل؟', confirmLabel: 'كمّل', cancelLabel: 'إلغاء' });
+                if (!ok) return;
+            }
+            const round = old ? ((old.round || 1) + (reset ? 1 : 0)) : 1;
+            try {
+                await setDoc(doc(fbDb, ATT_P, l.id), {
+                    doctorUid: uid, lectureId: l.id, question: q, options: opts,
+                    open: old ? !!old.open : true, round: round,
+                    createdAtMs: old ? (old.createdAtMs || Date.now()) : Date.now(), updatedAtMs: Date.now()
+                }, { merge: true });
+                attState.pollEdit = false;
+                if (reset && old) await attPurgeVotes(l.id, round);
+                showToast(old ? 'اتحفظ التصويت' : 'التصويت شغال — الطلاب يقدروا يصوتوا دلوقتي', 'success');
+            } catch (e) { console.warn('poll save', e); showToast('تعذر حفظ التصويت', 'danger'); }
+        }
+        async function attPurgeVotes(lid, keepRound) {
+            const old = ((attState.votes || {})[lid] || []).filter(v => (v.round || 1) < keepRound);
+            for (let i = 0; i < old.length; i += 400) {
+                const b = writeBatch(fbDb);
+                old.slice(i, i + 400).forEach(v => b.delete(doc(fbDb, ATT_V, v.id)));
+                try { await b.commit(); } catch (e) { console.warn('purge votes', e); }
+            }
+        }
+        async function attPollToggle(open) {
+            const l = attLecture(attState.openId); if (!l) return;
+            try {
+                await updateDoc(doc(fbDb, ATT_P, l.id), { open: !!open, updatedAtMs: Date.now() });
+                showToast(open ? 'التصويت شغال' : 'التصويت اتقفل', open ? 'success' : 'info');
+            } catch (e) { console.warn(e); showToast('تعذر تغيير حالة التصويت', 'danger'); }
+        }
+        function attPollExport() {
+            const l = attLecture(attState.openId); const p = attPoll(l.id);
+            if (!p) return;
+            if (typeof XLSX === 'undefined') { showToast('مكتبة الإكسيل مش متحملة — حدّث الصفحة', 'danger'); return; }
+            const votes = attVotes(l.id);
+            const rows = (p.options || []).map((o, i) => {
+                const n = votes.filter(v => Number(v.choice) === i).length;
+                return { 'الاختيار': o, 'عدد الأصوات': n, 'النسبة': (votes.length ? Math.round((n / votes.length) * 100) : 0) + '%' };
+            });
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(rows, { header: ['الاختيار', 'عدد الأصوات', 'النسبة'] });
+            ws['!cols'] = [{ wch: 40 }, { wch: 14 }, { wch: 10 }];
+            XLSX.utils.book_append_sheet(wb, ws, 'نتيجة التصويت');
+            const vws = XLSX.utils.json_to_sheet(votes.map(v => ({ 'الاسم': v.name || '', 'الرقم المميز': v.sid || '', 'صوّت لـ': (p.options || [])[Number(v.choice)] || '' })), { header: ['الاسم', 'الرقم المميز', 'صوّت لـ'] });
+            vws['!cols'] = [{ wch: 30 }, { wch: 16 }, { wch: 34 }];
+            XLSX.utils.book_append_sheet(wb, vws, 'الأصوات');
+            XLSX.writeFile(wb, 'تصويت_' + attSafeName(l.title) + '_' + attStamp() + '.xlsx');
+            showToast('نزلت نتيجة التصويت', 'success');
+        }
+
+        // ---------------- اختيار طالب ----------------
+        function attPickPool(l) {
+            const recs = attState.recs[l.id] || [];
+            const picked = {};
+            attPicksOf(l.id).forEach(p => { picked[attSidKey(p.sid)] = true; });
+            const fresh = recs.filter(r => !picked[attSidKey(r.sid)]);
+            return { fresh: fresh, all: recs };
+        }
+        function attPickDraw() {
+            const l = attLecture(attState.openId); if (!l) return;
+            const pool = attPickPool(l);
+            const use = pool.fresh.length ? pool.fresh : pool.all;
+            if (!use.length) { showToast('مفيش طلاب مسجلين حضور في المحاضرة دي لسه', 'warning'); return; }
+            const r = use[Math.floor(Math.random() * use.length)];
+            attState.pick = { name: r.name || '', sid: r.sid || '', recordId: r.id, at: Date.now(), reused: !pool.fresh.length };
+            attRender();
+        }
+        async function attPickAward(kind) {
+            const l = attLecture(attState.openId); if (!l || !attState.pick) return;
+            const uid = window.__myUid; if (!uid) { showToast('لازم تسجل دخول الدكتور الأول', 'danger'); return; }
+            if (kind === 'zero') {
+                // صفر: مفيش أي تسجيل — كأن السحب ما حصلش
+                attState.pick = null;
+                showToast('صفر — مفيش حاجة اتسجلت', 'info');
+                attRender();
+                return;
+            }
+            let points = 0;
+            {
+                const inp = document.getElementById('att-pick-pts');
+                const v = Math.abs(Number(String((inp || {}).value || '').replace(/[^\d.]/g, '')));
+                if (!v || !isFinite(v)) { showToast('اكتب عدد النقاط الأول', 'warning'); if (inp) inp.focus(); return; }
+                points = kind === 'minus' ? -v : v;
+            }
+            if (!points) { showToast('النقاط لازم تكون أكبر من صفر — لو عايز صفر دوس "صفر"', 'warning'); return; }
+            const id = 'K' + Date.now().toString(36) + attRand(5);
+            try {
+                await setDoc(doc(fbDb, ATT_K, id), {
+                    doctorUid: uid, lectureId: l.id, recordId: attState.pick.recordId || '',
+                    name: attState.pick.name || '', sid: attState.pick.sid || '',
+                    points: points, createdAtMs: Date.now()
+                });
+                attState.pick = null;
+                showToast(points === 0 ? 'اتسجل صفر للطالب' : ('اتسجل ' + (points > 0 ? '+' : '') + points + ' للطالب'), 'success');
+            } catch (e) { console.warn('pick award', e); showToast('تعذر تسجيل النتيجة', 'danger'); }
+        }
+        async function attPickDelete(id) {
+            const ok = await showConfirmModal({ title: 'مسح النتيجة', message: 'هتتشال النقاط دي من سجل المحاضرة. متأكد؟', confirmLabel: 'امسح', cancelLabel: 'إلغاء' });
+            if (!ok) return;
+            try { await deleteDoc(doc(fbDb, ATT_K, id)); showToast('اتمسحت النتيجة', 'info'); }
+            catch (e) { console.warn(e); showToast('تعذر المسح', 'danger'); }
+        }
+        function attPickPanel(l) {
+            const picks = attPicksOf(l.id).slice().sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+            const cur = attState.pick;
+            const stage = cur
+                ? '<div class="rounded-2xl border-2 border-primary-500/40 bg-primary-50 p-5 text-center space-y-1">' +
+                  '<div class="text-[0.6875rem] font-bold text-primary-700">الطالب المختار</div>' +
+                  '<div class="text-2xl font-extrabold text-slate-900 break-words">' + attEsc(cur.name || '—') + '</div>' +
+                  '<div class="text-xs font-bold text-slate-600" dir="ltr">' + attEsc(cur.sid || '') + '</div>' +
+                  (cur.reused ? '<div class="text-[0.6875rem] text-amber-700 font-bold mt-1">كل الطلاب اتسحبوا قبل كده — دي إعادة سحب</div>' : '') +
+                  '</div>' +
+                  '<div class="rounded-xl border border-slate-200 bg-white p-3 space-y-3">' +
+                  '<div class="flex items-center gap-2">' +
+                  '<label class="text-xs font-extrabold text-slate-900 shrink-0">النقاط</label>' +
+                  '<input type="number" id="att-pick-pts" min="0" step="0.5" placeholder="0" class="w-24 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:ring-2 focus:ring-primary-500 outline-none">' +
+                  '<span class="text-[0.6875rem] text-slate-500">رقم بس — موجب أو سالب حسب الزر</span></div>' +
+                  '<div class="grid grid-cols-3 gap-2">' +
+                  '<button type="button" onclick="attPickAward(\'plus\')" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-2 py-2.5 rounded-xl shadow transition flex items-center justify-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i><span>بونص</span></button>' +
+                  '<button type="button" onclick="attPickAward(\'zero\')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-2 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5"><i data-lucide="minus" class="w-4 h-4"></i><span>صفر</span></button>' +
+                  '<button type="button" onclick="attPickAward(\'minus\')" class="bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold px-2 py-2.5 rounded-xl shadow transition flex items-center justify-center gap-1.5"><i data-lucide="minus-circle" class="w-4 h-4"></i><span>خصم</span></button>' +
+                  '</div></div>'
+                : '<div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-3">' +
+                  '<div class="mx-auto w-12 h-12 rounded-2xl bg-primary-50 text-primary-700 flex items-center justify-center"><i data-lucide="shuffle" class="w-6 h-6"></i></div>' +
+                  '<p class="text-xs text-slate-500 leading-relaxed">اسحب اسم عشوائي من طلاب المحاضرة، وبعدين سجل النتيجة: بونص أو صفر أو خصم.</p>' +
+                  '<button type="button" onclick="attPickDraw()" class="bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow transition inline-flex items-center gap-2"><i data-lucide="shuffle" class="w-4 h-4"></i><span>اختر طالب</span></button>' +
+                  '</div>';
+            const list = picks.length
+                ? '<div class="rounded-xl border border-slate-200 bg-white overflow-hidden"><div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between"><span class="text-xs font-extrabold text-slate-900">سجل الاختيارات (' + picks.length + ')</span><span class="text-[0.6875rem] font-bold text-slate-500">بونص <span class="text-emerald-700" dir="ltr">' + attPts2(attPointsSplit(l.id).bonus) + '</span> • خصم <span class="text-rose-700" dir="ltr">' + attPts2(attPointsSplit(l.id).ded) + '</span></span></div><div class="divide-y divide-slate-100">' +
+                  picks.map(p => '<div class="flex items-center gap-3 px-4 py-2.5">' +
+                      '<div class="min-w-0 flex-1"><div class="text-sm font-bold text-slate-900 truncate">' + attEsc(p.name || '—') + '</div><div class="text-[0.6875rem] text-slate-500" dir="ltr">' + attEsc(p.sid || '') + '</div></div>' +
+                      '<span class="text-[0.6875rem] text-slate-400 font-bold shrink-0">' + attClock(p.createdAtMs) + '</span>' +
+                      '<span class="shrink-0 text-xs font-extrabold ' + (Number(p.points) > 0 ? 'text-emerald-700' : (Number(p.points) < 0 ? 'text-rose-700' : 'text-slate-500')) + '" dir="ltr">' + (Number(p.points) > 0 ? '+' : '') + Number(p.points || 0) + '</span>' +
+                      '<button type="button" onclick="attPickDelete(\'' + p.id + '\')" title="مسح" class="w-8 h-8 rounded-lg text-rose-700 hover:bg-rose-50 flex items-center justify-center transition shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
+                      '</div>').join('') + '</div></div>'
+                : '';
+            return '<div class="space-y-3">' + stage + list + '</div>';
+        }
+
+        // ---------------- تقرير المحاضرة ----------------
+        function attPrevLecture(l) {
+            const list = (attState.lectures || []).filter(x => x.id !== l.id && (x.createdAtMs || 0) < (l.createdAtMs || 0));
+            list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            return list[0] || null;
+        }
+        function attReportData(l) {
+            const recs = attState.recs[l.id] || [];
+            const byQr = recs.filter(r => (r.source || '') !== 'excel').length;
+            const byImp = recs.length - byQr;
+            const prev = attPrevLecture(l);
+            const prevRecs = prev ? (attState.recs[prev.id] || []) : [];
+            const nowSids = {}; recs.forEach(r => { nowSids[attSidKey(r.sid)] = true; });
+            const missing = prevRecs.filter(r => !nowSids[attSidKey(r.sid)]);
+            const p = attPoll(l.id);
+            const votes = attVotes(l.id);
+            const counts = p ? (p.options || []).map((_, i) => votes.filter(v => Number(v.choice) === i).length) : [];
+            return { recs: recs, byQr: byQr, byImp: byImp, prev: prev, prevRecs: prevRecs, missing: missing, poll: p, votes: votes, counts: counts, picks: attPicksOf(l.id), points: attTotalPoints(l.id), split: attPointsSplit(l.id) };
+        }
+        function attReportPanel(l) {
+            const d = attReportData(l);
+            const card = (t, v, s) => '<div class="rounded-xl border border-slate-200 bg-white p-3"><div class="text-[0.6875rem] font-bold text-slate-500">' + t + '</div><div class="text-xl font-extrabold text-slate-900 mt-1" dir="ltr">' + v + '</div>' + (s ? '<div class="text-[0.6875rem] text-slate-400 mt-0.5">' + s + '</div>' : '') + '</div>';
+            const pollBlock = d.poll
+                ? '<div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2"><div class="text-xs font-extrabold text-slate-900 break-words">' + attEsc(d.poll.question || '') + '</div>' +
+                  (d.poll.options || []).map((o, i) => {
+                      const n = d.counts[i] || 0; const pct = d.votes.length ? Math.round((n / d.votes.length) * 100) : 0;
+                      return '<div class="space-y-1"><div class="flex items-center justify-between gap-2 text-[0.6875rem] font-bold"><span class="text-slate-700 truncate">' + attEsc(o) + '</span><span class="text-slate-500 shrink-0" dir="ltr">' + n + ' • ' + pct + '%</span></div><div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-primary-500" style="width:' + pct + '%"></div></div></div>';
+                  }).join('') +
+                  '<div class="text-[0.6875rem] text-slate-400">' + d.votes.length + ' صوت • ' + (d.poll.open ? 'شغال' : 'مقفول') + '</div></div>'
+                : '<div class="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-500">مفيش تصويت في المحاضرة دي.</div>';
+            const picksBlock = d.picks.length
+                ? '<div class="rounded-xl border border-slate-200 bg-white overflow-hidden"><div class="px-3 py-2 border-b border-slate-100 flex items-center justify-between"><span class="text-xs font-extrabold text-slate-900">الاختيارات والنقاط</span><span class="text-[0.6875rem] font-bold text-slate-500">بونص <span class="text-emerald-700" dir="ltr">' + attPts2(d.split.bonus) + '</span> • خصم <span class="text-rose-700" dir="ltr">' + attPts2(d.split.ded) + '</span></span></div><div class="divide-y divide-slate-100">' +
+                  d.picks.slice().sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)).map(p => '<div class="flex items-center gap-2 px-3 py-2 text-[0.6875rem]"><span class="font-bold text-slate-800 truncate flex-1">' + attEsc(p.name || '') + '</span><span class="text-slate-400 shrink-0" dir="ltr">' + attEsc(p.sid || '') + '</span><span class="font-extrabold shrink-0 ' + (Number(p.points) > 0 ? 'text-emerald-700' : (Number(p.points) < 0 ? 'text-rose-700' : 'text-slate-500')) + '" dir="ltr">' + (Number(p.points) > 0 ? '+' : '') + Number(p.points || 0) + '</span></div>').join('') +
+                  '</div></div>'
+                : '';
+            return '<div class="space-y-4">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<div class="text-xs text-slate-500">ملخص المحاضرة: الحضور، الناقصين عن المحاضرة السابقة، التصويت، والنقاط.</div>' +
+                '<div class="flex flex-wrap gap-2">' +
+                '<button type="button" onclick="attReportPrint()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5"><i data-lucide="printer" class="w-4 h-4"></i><span>طباعة</span></button>' +
+                '<button type="button" onclick="attReportExport()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-xl shadow transition flex items-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i><span>تصدير التقرير</span></button>' +
+                '</div></div>' +
+                '<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">' +
+                card('الحاضرين', d.recs.length, 'مسجلين في المحاضرة') +
+                card('بالكود', d.byQr, 'سجلوا من QR') +
+                card('من الاستيراد', d.byImp, 'ملف Excel') +
+                card('إجمالي البونص', attPts2(d.split.bonus), d.picks.length + ' اختيار') +
+                card('إجمالي الخصم', attPts2(d.split.ded), '') +
+                '</div>' +
+                '<div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">' +
+                '<div class="text-xs font-extrabold text-slate-900">ناقصين عن المحاضرة السابقة' + (d.prev ? ' (' + attEsc(d.prev.title || '') + ')' : '') + '</div>' +
+                (!d.prev ? '<div class="text-[0.6875rem] text-slate-500">دي أول محاضرة — مفيش محاضرة سابقة للمقارنة.</div>'
+                    : (d.missing.length ? d.missing.map(r => '<div class="flex items-center justify-between gap-2 text-[0.6875rem]"><span class="font-bold text-slate-800 truncate">' + attEsc(r.name || '') + '</span><span class="text-slate-400 shrink-0" dir="ltr">' + attEsc(r.sid || '') + '</span></div>').join('')
+                        : '<div class="text-[0.6875rem] text-slate-500">كل اللي حضروا المحاضرة السابقة حضروا دي كمان.</div>')) +
+                '</div>' +
+                pollBlock + picksBlock +
+                '</div>';
+        }
+        function attReportExport() {
+            const l = attLecture(attState.openId); if (!l) return;
+            if (typeof XLSX === 'undefined') { showToast('مكتبة الإكسيل مش متحملة — حدّث الصفحة', 'danger'); return; }
+            const d = attReportData(l);
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(d.recs.map(r => ({ 'الاسم': r.name || '', 'الرقم المميز': r.sid || '' })), { header: ['الاسم', 'الرقم المميز'] });
+            ws['!cols'] = [{ wch: 34 }, { wch: 18 }];
+            XLSX.utils.book_append_sheet(wb, ws, 'الحضور');
+            if (d.missing.length) {
+                const m = XLSX.utils.json_to_sheet(d.missing.map(r => ({ 'الاسم': r.name || '', 'الرقم المميز': r.sid || '' })), { header: ['الاسم', 'الرقم المميز'] });
+                m['!cols'] = [{ wch: 32 }, { wch: 16 }];
+                XLSX.utils.book_append_sheet(wb, m, 'ناقصين عن السابقة');
+            }
+            if (d.poll) {
+                const p = XLSX.utils.json_to_sheet((d.poll.options || []).map((o, i) => ({ 'الاختيار': o, 'عدد الأصوات': d.counts[i] || 0, 'النسبة': (d.votes.length ? Math.round(((d.counts[i] || 0) / d.votes.length) * 100) : 0) + '%' })), { header: ['الاختيار', 'عدد الأصوات', 'النسبة'] });
+                p['!cols'] = [{ wch: 40 }, { wch: 14 }, { wch: 10 }];
+                XLSX.utils.book_append_sheet(wb, p, 'التصويت');
+            }
+            const kRows = attPointRows(l.id);
+            if (kRows.length) {
+                const k = XLSX.utils.json_to_sheet(kRows, { header: ['الاسم', 'الرقم المميز', 'بونص', 'خصم'] });
+                k['!cols'] = [{ wch: 34 }, { wch: 18 }, { wch: 10 }, { wch: 10 }];
+                XLSX.utils.book_append_sheet(wb, k, 'النقاط');
+            }
+            XLSX.writeFile(wb, 'تقرير_' + attSafeName(l.title) + '_' + attStamp() + '.xlsx');
+            showToast('نزل تقرير المحاضرة', 'success');
+        }
+        function attReportPrint() {
+            const l = attLecture(attState.openId); if (!l) return;
+            const d = attReportData(l);
+            const esc = attEsc;
+            const rows = (arr, fn) => arr.map(fn).join('');
+            const html = '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>' + esc(l.title || '') + '</title>' +
+                '<style>body{font-family:Cairo,Arial,sans-serif;padding:24px;color:#0f172a}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px;border-bottom:1px solid #e2e8f0;padding-bottom:4px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #e2e8f0;padding:6px;text-align:right}th{background:#f8fafc}.muted{color:#64748b;font-size:12px}</style></head><body>' +
+                '<h1>' + esc(l.title || 'محاضرة') + '</h1><div class="muted">' + esc(window.__myDoctorName || '') + ' • ' + attDay(l.createdAtMs) + '</div>' +
+                '<h2>الحضور (' + d.recs.length + ')</h2><table><tr><th>#</th><th>الاسم</th><th>الرقم المميز</th></tr>' +
+                rows(d.recs, (r, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(r.name || '') + '</td><td>' + esc(r.sid || '') + '</td></tr>') + '</table>' +
+                (d.prev ? '<h2>ناقصين عن المحاضرة السابقة (' + d.missing.length + ')</h2>' + (d.missing.length ? '<table><tr><th>#</th><th>الاسم</th><th>الرقم المميز</th></tr>' + rows(d.missing, (r, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(r.name || '') + '</td><td>' + esc(r.sid || '') + '</td></tr>') + '</table>' : '<div class="muted">مفيش</div>') : '') +
+                (d.poll ? '<h2>التصويت</h2><div>' + esc(d.poll.question || '') + '</div><table><tr><th>الاختيار</th><th>الأصوات</th><th>النسبة</th></tr>' + rows(d.poll.options || [], (o, i) => '<tr><td>' + esc(o) + '</td><td>' + (d.counts[i] || 0) + '</td><td>' + (d.votes.length ? Math.round(((d.counts[i] || 0) / d.votes.length) * 100) : 0) + '%</td></tr>') + '</table>' : '') +
+                (d.picks.length ? '<h2>الاختيارات والنقاط — بونص ' + attPts2(d.split.bonus) + ' / خصم ' + attPts2(d.split.ded) + '</h2><table><tr><th>#</th><th>الاسم</th><th>الرقم المميز</th><th>النقاط</th><th>الوقت</th></tr>' + rows(d.picks, (p, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(p.name || '') + '</td><td>' + esc(p.sid || '') + '</td><td>' + Number(p.points || 0) + '</td><td>' + attClock(p.createdAtMs) + '</td></tr>') + '</table>' : '') +
+                '</body></html>';
+            const w = window.open('', '_blank');
+            if (!w) { showToast('المتصفح منع فتح نافذة الطباعة', 'warning'); return; }
+            w.document.open(); w.document.write(html); w.document.close();
+            setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400);
+        }
+
+        // ---------------- الطالب: التصويت ----------------
+        function attStuPollCard() {
+            const L = window.__attLink; if (!L) return '';
+            const p = attPoll(L.id);
+            if (!p || !p.open) return '';
+            const known = attState.stuKnown || {};
+            return '<div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3" id="att-stu-poll">' +
+                '<div class="flex items-center gap-2"><div class="bg-primary-50 text-primary-700 p-1.5 rounded-lg"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></div>' +
+                '<div class="text-[0.6875rem] font-bold text-primary-700">تصويت المحاضرة</div></div>' +
+                '<div class="text-sm font-extrabold text-slate-900 break-words">' + attEsc(p.question || '') + '</div>' +
+                '<div class="space-y-2">' + (p.options || []).map((o, i) =>
+                    '<button type="button" onclick="attPollVote(' + i + ')" class="w-full text-right rounded-xl border border-slate-300 hover:border-primary-500 hover:bg-primary-50 px-3.5 py-3 text-xs font-bold text-slate-800 transition">' + attEsc(o) + '</button>').join('') + '</div>' +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+                '<input type="text" id="att-vote-name" value="' + attEsc(known.name || '') + '" placeholder="اسمك" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-primary-500 outline-none">' +
+                '<input type="text" id="att-vote-sid" value="' + attEsc(known.sid || '') + '" inputmode="numeric" dir="ltr" placeholder="الرقم المميز" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-primary-500 outline-none">' +
+                '</div>' +
+                '<p class="text-[0.6875rem] text-slate-500">لازم تكون مسجل حضورك في المحاضرة دي عشان تصوت. صوت واحد لكل طالب.</p>' +
+                '</div>';
+        }
+        async function attPollVote(choice) {
+            const L = window.__attLink; const p = L ? attPoll(L.id) : null;
+            if (!L || !p) return;
+            const nameEl = document.getElementById('att-vote-name');
+            const sidEl = document.getElementById('att-vote-sid');
+            const known = attState.stuKnown || {};
+            const name = String((nameEl && nameEl.value) || known.name || '').trim().replace(/\s+/g, ' ');
+            const sid = String((sidEl && sidEl.value) || known.sid || '').trim();
+            if (!sid) { showToast('اكتب رقمك المميز الأول', 'warning'); if (sidEl) sidEl.focus(); return; }
+            const recordId = attRecId(L.id, sid);
+            const id = L.id + '__' + attHash(attSidKey(sid)) + '__r' + (p.round || 1);
+            try {
+                await setDoc(doc(fbDb, ATT_V, id), {
+                    doctorUid: p.doctorUid, lectureId: L.id, recordId: recordId,
+                    sid: sid, name: name, choice: choice, round: p.round || 1, createdAtMs: Date.now()
+                });
+                attState.stuKnown = { name: name, sid: sid };
+                const box = document.getElementById('att-stu-poll');
+                if (box) box.innerHTML = '<div class="text-center space-y-2 py-2">' +
+                    '<div class="mx-auto w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div>' +
+                    '<div class="text-sm font-extrabold text-slate-900">تم تسجيل صوتك</div>' +
+                    '<div class="text-[0.6875rem] text-slate-500">' + attEsc((p.options || [])[choice] || '') + '</div></div>';
+                refreshIcons();
+            } catch (e) {
+                console.warn('poll vote', e);
+                showToast(/permission|insufficient/i.test(String(e && (e.code || e.message))) ? 'انت مش مسجل حضورك في المحاضرة دي — سجل حضورك الأول' : 'تعذر تسجيل صوتك — جرب تاني', 'danger');
             }
         }
 
