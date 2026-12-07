@@ -287,6 +287,10 @@
                         <span>النتائج والإكسيل</span>
                         <span id="reports-badge" class="bg-primary-600 text-white text-[0.6875rem] px-1.5 py-0.2 rounded-full font-bold">0</span>
                     </button>
+                    <button onclick="handleNavClick('tools')" id="tab-tools" class="nav-btn w-full sm:w-auto hidden flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all relative">
+                        <i data-lucide="wrench" class="w-4 h-4"></i>
+                        <span>أدوات الدكتور</span>
+                    </button>
                 </nav>
 
                 <!-- حالة دخول الدكتور -->
@@ -1172,6 +1176,176 @@
                 </div>
             </div>
         </section>
+        <!-- ===================== أدوات الدكتور ===================== -->
+        <section id="view-tools" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl border-2 border-primary-500/30 p-5 sm:p-6 shadow-md">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-primary-100 text-primary-700 p-2.5 rounded-xl"><i data-lucide="wrench" class="w-6 h-6"></i></div>
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">أدوات الدكتور</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">أدوات بتوفر وقتك في الشغل اليومي على المنصة.</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="rounded-xl px-3.5 py-2 text-xs font-bold bg-primary-50 text-primary-700 border border-primary-200 flex items-center gap-1.5"><i data-lucide="user-check" class="w-4 h-4"></i><span>الحضور</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="att-rules-warn" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 p-4">
+                <div class="flex items-start gap-2.5">
+                    <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                    <div class="text-xs font-bold text-amber-900 leading-relaxed">قواعد قاعدة البيانات لسه مش بتسمح بقراءة أو حفظ محاضرات الحضور. لازم تتضاف قواعد <span dir="ltr" class="font-mono">attLectures</span> و<span dir="ltr" class="font-mono">attRecords</span> في Firebase الأول.</div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div id="att-list-head" class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-emerald-100 text-emerald-700 p-2.5 rounded-xl"><i data-lucide="clipboard-check" class="w-6 h-6"></i></div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-900">الحضور</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">محاضراتك وحضور الطلاب — كل محاضرة ليها كودها.</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="att-list-summary" class="text-[0.6875rem] font-bold text-slate-500"></span>
+                        <button type="button" onclick="attDownloadTemplate()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5"><i data-lucide="file-down" class="w-4 h-4"></i><span>قالب Excel</span></button>
+                        <button type="button" onclick="attShowNewForm(true)" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i><span>محاضرة جديدة</span></button>
+                    </div>
+                </div>
+
+                <div id="att-new-form" class="hidden p-4 border-b border-slate-100 bg-slate-50">
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="att-new-title" type="text" placeholder="اسم المحاضرة (مثال: محاضرة 3 — الفصل الثاني)" onkeydown="if(event.key==='Enter'){event.preventDefault();attCreateLecture();}" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none">
+                        <div class="flex gap-2">
+                            <button type="button" id="att-new-btn" onclick="attCreateLecture()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center gap-1.5"><i data-lucide="check" class="w-4 h-4"></i><span>حفظ المحاضرة</span></button>
+                            <button type="button" onclick="attShowNewForm(false)" class="bg-white hover:bg-slate-100 text-slate-600 text-xs font-bold px-3 py-2.5 rounded-xl border border-slate-300 transition">إلغاء</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="att-list-wrap" class="hidden divide-y divide-slate-100">
+                    <div id="att-list-rows"></div>
+                </div>
+
+                <div id="att-list-empty" class="p-8 sm:p-10 text-center space-y-4">
+                    <div class="mx-auto w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100"><i data-lucide="clipboard-check" class="w-8 h-8"></i></div>
+                    <div class="space-y-1">
+                        <h3 class="text-base font-extrabold text-slate-900">مفيش محاضرات لسه</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">اعمل محاضرة، وشغّل كود الحضور وقت المحاضرة. الطالب يمسح الكود ويكتب اسمه ورقمه المميز، والحاضرين يظهروا هنا على طول.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <button type="button" onclick="attShowNewForm(true)" class="bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i><span>محاضرة جديدة</span></button>
+                        <button type="button" onclick="attDownloadTemplate()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2"><i data-lucide="file-down" class="w-4 h-4"></i><span>قالب Excel</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="att-open-wrap" class="hidden space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <button type="button" onclick="attBack()" title="رجوع للمحاضرات" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition shrink-0"><i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+                            <div class="min-w-0">
+                                <h3 id="att-open-title" class="text-base font-extrabold text-slate-900 truncate">محاضرة</h3>
+                                <div id="att-open-meta" class="flex flex-wrap items-center gap-2 mt-1"></div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="attOpenQr(attState.openId)" class="bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5"><i data-lucide="qr-code" class="w-4 h-4"></i><span>كود المحاضرة</span></button>
+                            <button type="button" onclick="attImportPick()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5"><i data-lucide="upload" class="w-4 h-4"></i><span>استيراد Excel</span></button>
+                            <button type="button" onclick="attExportLecture(attState.openId)" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-xl shadow transition flex items-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i><span>تصدير Excel</span></button>
+                            <button type="button" onclick="attDeleteLecture(attState.openId)" title="حذف المحاضرة" class="w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            <input type="file" id="att-import-file" accept=".xlsx,.xls,.csv" class="hidden" onchange="attImportFile(this)">
+                        </div>
+                    </div>
+
+                    <div id="att-qr-wrap" class="hidden border-b border-slate-100 bg-slate-50/60 p-4 sm:p-5">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="bg-primary-100 text-primary-700 p-2 rounded-xl"><i data-lucide="qr-code" class="w-5 h-5"></i></div>
+                                <div>
+                                    <h4 class="text-sm font-extrabold text-slate-900">كود حضور المحاضرة</h4>
+                                    <p id="att-qr-hint" class="text-[0.6875rem] text-slate-500 mt-0.5"></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span id="att-qr-status"></span>
+                                <button type="button" onclick="attCloseQr()" title="قفل اللوحة" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 text-slate-500 border border-slate-200 flex items-center justify-center transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                            <div id="att-qr-stage" class="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col items-center gap-3 transition">
+                                <canvas id="att-qr-canvas" class="rounded-xl border border-slate-100"></canvas>
+                                <div id="att-qr-warn" class="hidden text-[0.6875rem] font-bold text-rose-600 text-center">مكتبة الكود مش متحملة — حدّث الصفحة.</div>
+                                <button type="button" onclick="attDownloadQrImage()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5"><i data-lucide="image-down" class="w-4 h-4"></i><span>تنزيل صورة الكود</span></button>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="rounded-xl border border-slate-200 bg-white p-3 flex items-center justify-between gap-3">
+                                    <div>
+                                        <div class="text-xs font-extrabold text-slate-900">الكود شغال</div>
+                                        <p class="text-[0.6875rem] text-slate-500 mt-0.5">الطلاب يقدروا يسجلوا حضورهم دلوقتي.</p>
+                                    </div>
+                                    <input type="checkbox" id="att-qr-toggle" role="switch" class="tgl tgl-green" onchange="attSetQr(attState.openId, this.checked)">
+                                </div>
+                                <div class="rounded-xl border border-slate-200 bg-white p-3">
+                                    <label class="block text-xs font-extrabold text-slate-900 mb-1">المدة</label>
+                                    <select id="att-qr-duration" onchange="attSetDuration(attState.openId, this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white focus:ring-2 focus:ring-primary-500 outline-none">
+                                        <option value="">من غير مدة (لحد ما تقفله)</option>
+                                        <option value="10">10 دقايق</option>
+                                        <option value="20">20 دقيقة</option>
+                                        <option value="30">نص ساعة</option>
+                                        <option value="60">ساعة</option>
+                                        <option value="120">ساعتين</option>
+                                    </select>
+                                    <p class="text-[0.6875rem] text-slate-500 mt-1">الكود بيقف لوحده بعد المدة دي.</p>
+                                </div>
+                                <button type="button" onclick="attRotateToken(attState.openId)" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow transition flex items-center justify-center gap-1.5"><i data-lucide="refresh-cw" class="w-4 h-4"></i><span>تغيير الكود</span></button>
+                                <div class="rounded-xl border border-slate-200 bg-white p-3">
+                                    <label class="block text-xs font-extrabold text-slate-900 mb-1">رابط المحاضرة</label>
+                                    <div class="flex gap-2">
+                                        <input id="att-qr-link" type="text" readonly dir="ltr" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-[0.6875rem] font-mono bg-slate-50 text-slate-600">
+                                        <button type="button" onclick="attCopyLink()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 rounded-xl transition shrink-0">نسخ</button>
+                                    </div>
+                                    <p id="att-qr-rotated" class="text-[0.6875rem] text-slate-400 mt-1"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4">
+                        <div id="att-rec-empty" class="py-8 text-center space-y-2">
+                            <div class="mx-auto w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center"><i data-lucide="users" class="w-6 h-6"></i></div>
+                            <p class="text-xs font-bold text-slate-500">مفيش حد سجل حضور لسه</p>
+                            <p class="text-[0.6875rem] text-slate-400">شغّل كود المحاضرة، أو استورد ملف Excel فيه الاسم والرقم المميز.</p>
+                        </div>
+                        <div id="att-rec-table" class="hidden">
+                            <div class="flex items-center gap-3 px-4 pb-2 text-[0.6875rem] font-bold text-slate-400">
+                                <span class="w-6 shrink-0">#</span>
+                                <span class="flex-1">الاسم والرقم المميز</span>
+                                <span class="shrink-0">الوقت</span>
+                                <span class="w-8 shrink-0"></span>
+                            </div>
+                            <div id="att-rec-rows" class="divide-y divide-slate-100"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================== حضور الطالب من الكود ===================== -->
+        <section id="view-attend" class="hidden space-y-6">
+            <div class="max-w-xl mx-auto bg-white rounded-2xl border-2 border-primary-500/30 p-6 sm:p-8 shadow-md">
+                <div class="text-center mb-5">
+                    <div class="w-14 h-14 bg-primary-100 text-primary-700 rounded-2xl flex items-center justify-center mx-auto mb-3"><i data-lucide="qr-code" class="w-7 h-7"></i></div>
+                    <h2 class="text-xl font-extrabold text-slate-900">تسجيل حضور المحاضرة</h2>
+                    <p class="text-xs text-slate-500 mt-1">امسح الكود اللي عند الدكتور، واكتب اسمك ورقمك المميز.</p>
+                </div>
+                <div id="att-stu-body"></div>
+            </div>
+        </section>
     </main>
 
     <footer class="bg-white border-t border-slate-200 py-4 mt-10">
@@ -1240,6 +1414,7 @@
                 const savedExams = localStorage.getItem(STORAGE_KEYS.EXAMS);
                 exams = savedExams ? JSON.parse(savedExams) : [];
                 if (!Array.isArray(exams)) exams = [];
+                exams = exams.filter(e => e && Array.isArray(e.questions)); // v28.62: نسخة الامتحان العامة (من غير أسئلة) متتخزنش في مساحة الدكتور
                 currentDoctorExamId = exams[0] ? exams[0].id : null;
             } catch (e) {
                 exams = [];
@@ -1301,7 +1476,7 @@
                 return;
             }
             if (tabName === 'admin') { if (isAdminLoggedIn) switchTab('admin'); else switchTab('doctor-auth'); return; }
-            if ((tabName === 'reports' || tabName === 'email' || tabName === 'stats') && !isDoctorLoggedIn) {
+            if ((tabName === 'reports' || tabName === 'email' || tabName === 'stats' || tabName === 'tools') && !isDoctorLoggedIn) {
                 switchTab('doctor-auth');
                 return;
             }
@@ -1339,8 +1514,8 @@
             if (tabName === 'doctor' && !isDoctorLoggedIn) tabName = 'doctor-auth';
             if (tabName === 'admin' && !isAdminLoggedIn) tabName = 'doctor-auth';
             if (tabName === 'admin' && !window.__adminUnlocked) { if (window.__autoNav !== true) { try { openAdminGate(); } catch (e) { console.warn('gate failed', e); } } tabName = isDoctorLoggedIn ? 'reports' : 'doctor-auth'; }
-            if ((tabName === 'reports' || tabName === 'email' || tabName === 'stats') && !isDoctorLoggedIn) tabName = 'doctor-auth';
-            const views = ['student', 'doctor', 'doctor-auth', 'admin', 'stats', 'email', 'reports'];
+            if ((tabName === 'reports' || tabName === 'email' || tabName === 'stats' || tabName === 'tools') && !isDoctorLoggedIn) tabName = 'doctor-auth';
+            const views = ['student', 'doctor', 'doctor-auth', 'admin', 'stats', 'email', 'reports', 'tools', 'attend'];
             const viewToTab = { 'doctor-auth': 'doctor' };
             views.forEach(t => {
                 const v = document.getElementById(`view-${t}`);
@@ -1372,7 +1547,9 @@
                 populateReportFilter();
                 renderExcelTable();
             }
-            if ((isDoctorLoggedIn || isAdminLoggedIn) && ['doctor', 'stats', 'email', 'reports', 'admin'].includes(tabName)) { try { localStorage.setItem('doctor_last_tab_v1', tabName); } catch (e) {} }
+            if ((isDoctorLoggedIn || isAdminLoggedIn) && ['doctor', 'stats', 'email', 'reports', 'tools', 'admin'].includes(tabName)) { try { localStorage.setItem('doctor_last_tab_v1', tabName); } catch (e) {} }
+            if (tabName === 'tools') { try { if (typeof attStart === 'function') attStart(); } catch (e) {} }
+            if (tabName === 'attend') { try { const _nv = document.querySelector('header nav'); if (_nv) _nv.classList.add('hidden'); } catch (e) {} }
             refreshIcons();
             return tabName;
         }
@@ -1430,7 +1607,7 @@
             const tabDoctorLabel = document.querySelector('#tab-doctor span');
             const label = isAdminLoggedIn ? (window.__myDoctorName || 'الأدمن العام') : (window.__myDoctorName || 'الدكتور');
             document.getElementById('doctor-email-label').textContent = label;
-            ['tab-email', 'tab-reports', 'tab-stats'].forEach(id => {
+            ['tab-email', 'tab-reports', 'tab-stats', 'tab-tools'].forEach(id => {
                 document.getElementById(id).classList.toggle('hidden', !isDoctorLoggedIn);
             });
             const tabAdmin = document.getElementById('tab-admin');
@@ -1919,20 +2096,20 @@
             flush();
             return { items: out, skipped };
         }
-        function _bankOf(exam, t) { return (exam.questions || []).filter(q => q.bank === t); }
+        function _bankOf(exam, t) { return (exam.questions || exam.qmeta || []).filter(q => q.bank === t); }
         function _bankN(exam, t) {
             const b = _bankOf(exam, t); if (!b.length) return 0;
             const n = Number(exam.draw && exam.draw[t] && exam.draw[t].n) || Math.min(20, b.length);
             return Math.max(1, Math.min(b.length, Math.floor(n)));
         }
         function examEff(exam) {
-            const qs = (exam && exam.questions) || []; let count = 0, pts = 0;
+            const qs = (exam && (exam.questions || exam.qmeta)) || []; let count = 0, pts = 0;
             qs.filter(q => !q.bank).forEach(q => { count++; pts += Number(q.maxScore) || 0; });
             ['mcq', 'essay'].forEach(t => { const b = _bankOf(exam, t); if (!b.length) return; const n = _bankN(exam, t); count += n; pts += n * (Number(b[0].maxScore) || 0); });
             return { count, pts };
         }
         function drawQuestionList(exam) {
-            const out = (exam.questions || []).filter(q => !q.bank);
+            const out = (exam.questions || exam.qmeta || []).filter(q => !q.bank);
             ['mcq', 'essay'].forEach(t => {
                 const b = _bankOf(exam, t).slice(); if (!b.length) return;
                 for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
@@ -2744,6 +2921,13 @@
                     try { const o = JSON.parse(r.data.order); if (o && Array.isArray(o.q)) ord = o; } catch (e) {}
                 }
             }
+            // v28.62: الأسئلة مش في قائمة الامتحانات. بتتجاب دلوقتي بعد ما الجلسة اتفتحت
+            if (!isDoctorLoggedIn && !Array.isArray(exam.questions)) {
+                let _qs = null;
+                try { _qs = await window.fbGetExamQuestions(exam.id); } catch (e) { console.warn('questions load failed', e); }
+                if (!_qs || !_qs.length) { showToast('تعذر تحميل أسئلة الامتحان — تحقق من الإنترنت وجرب تاني (جلستك محفوظة)', 'danger'); return; }
+                exam = Object.assign({}, exam, { questions: _qs });
+            }
             exam = examForIds(exam, ord.q); // v28.61: الأسئلة المسحوبة للطالب بس (وبتثبت في الجلسة لو رجع)
             _fsAway = false; _awayStart = 0;
             sessionState = {
@@ -3005,7 +3189,7 @@
         // فصل الامتحان: نسخة عامة بدون إجابات + مستند المفاتيح (للدكتور فقط) + مستند الكشف (يقرؤه الطالب بعد تسليمه فقط)
         function splitExamForStorage(exam) {
             const pub = JSON.parse(JSON.stringify(exam));
-            delete pub._noKeys;
+            delete pub._noKeys; delete pub._legacyQ;
             const answers = {};
             const reveal = { examId: exam.id, q: {}, updatedAtMs: Date.now() };
             (exam.questions || []).forEach((q, i) => {
@@ -3015,6 +3199,11 @@
                 delete pub.questions[i].correctIndex;
                 delete pub.questions[i].modelAnswer;
             });
+            // v28.62: الأسئلة في مستند منفصل (examQuestions) الطالب بيستلمه بعد بدء جلسته بس. المستند العام فيه فهرس فقط (qmeta: بنية الأسئلة من غير نصوص)
+            const qdoc = JSON.parse(JSON.stringify({ examId: exam.id, questions: pub.questions || [], updatedAtMs: Date.now() }));
+            pub.qmeta = JSON.parse(JSON.stringify((pub.questions || []).map(q => ({ id: q.id, type: q.type, bank: q.bank, maxScore: Number(q.maxScore) || 0, options: (q.options || []).map(() => '') }))));
+            pub.qCount = examEff(exam).count;
+            delete pub.questions;
             pub.bookContent = '';
             const keysDoc = { examId: exam.id, bookContent: exam.bookContent || '', answers, updatedAtMs: Date.now() };
             // كود الدخول يتخزن في examKeys فقط، والنسخة العامة فيها علامة requiresCode بس
@@ -3027,7 +3216,7 @@
             const _we = exam.endTime ? new Date(exam.endTime).getTime() : 0;
             if (_ws > 0) pub.windowStartMs = _ws;
             if (_we > 0) pub.windowEndMs = _we;
-            return { pub, keysDoc: JSON.parse(JSON.stringify(keysDoc)), reveal: (exam.showScoreToStudent || exam.reviewMode === 'marks' || exam.reviewMode === 'answers') ? JSON.parse(JSON.stringify(reveal)) : null };
+            return { pub, qdoc, keysDoc: JSON.parse(JSON.stringify(keysDoc)), reveal: (exam.showScoreToStudent || exam.reviewMode === 'marks' || exam.reviewMode === 'answers') ? JSON.parse(JSON.stringify(reveal)) : null };
         }
 
         // ===== مؤشرات الصياغة النمطية والسلوك (aiProb) =====
@@ -3437,7 +3626,7 @@
             }
             setLoaderStep('تم الإرسال، جاري تجهيز الدرجة...');
             let ticketOk = true;
-            try { if (!isDoctorLoggedIn && uid && typeof window.fbMakeTicket === 'function') await withTimeout(window.fbMakeTicket(exam.id, subId, uid), 10000); } catch (e) { ticketOk = false; console.warn('ticket failed', e); }
+            try { if (!isDoctorLoggedIn && uid && typeof window.fbMakeTicket === 'function') await withTimeout(window.fbMakeTicket(exam.id, subId, uid, exam.doctorUid), 10000); } catch (e) { ticketOk = false; console.warn('ticket failed', e); }
 
             let local = null, revealQ = null;
             if (needScore) {
@@ -4590,26 +4779,14 @@
             setBox('dauth-error', ''); setBox('dauth-info', '');
             if (!input || !pass) { setBox('dauth-error', 'اكتب اسم المستخدم (أو الإيميل) وكلمة المرور.'); return; }
             if (typeof window.doctorSignIn !== 'function') { setBox('dauth-error', 'خدمة المصادقة غير متاحة حالياً — تحقق من الإنترنت.'); return; }
-            let lockKey = '', lockSt = null;
             try {
                 const email = await resolveLoginEmail(input);
-                lockKey = ('e_' + String(email).toLowerCase().replace(/[\/\s]/g, '_')).slice(0, 140);
-                try { if (typeof window.fbLockGet === 'function') lockSt = await window.fbLockGet(lockKey); } catch (e3) { console.warn('lock read failed', e3); lockSt = null; }
-                if (lockSt && lockSt.lockedAtMs && Date.now() < lockSt.until) {
-                    const mins = Math.max(1, Math.ceil((lockSt.until - Date.now()) / 60000)); showLockScreen(lockSt.until);
-                    setBox('dauth-error', 'الدخول متوقف مؤقتا لهذا الحساب بعد محاولات غلط كتير. جرّب بعد ' + (mins >= 120 ? Math.ceil(mins / 60) + ' ساعة' : mins + ' دقيقة') + '.');
-                    return;
-                }
                 await window.doctorSignIn(email, pass);
                 document.getElementById('dauth-password').value = '';
-                if (lockSt && lockSt.exists) { try { await window.fbLockReset(lockKey); } catch (e3) { console.warn('lock reset failed', e3); } }
             } catch (e) {
-                const bad = e && ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-login-credentials'].indexOf(e.code) >= 0;
-                let left = null, lockMins = 15, lockUntil = 0;
-                if (bad && lockKey && typeof window.fbLockFail === 'function') {
-                    try { await window.fbLockFail(lockKey); const st2 = await window.fbLockGet(lockKey); if (st2.lockedAtMs && Date.now() < st2.until) { left = 0; lockUntil = st2.until; lockMins = Math.max(1, Math.round((st2.until - Date.now()) / 60000)); } else left = 5 - st2.n; } catch (e3) { console.warn('lock write failed', e3); }
-                }
-                // اسم مستخدم مش متسجل (مفيش usernames/<اسم>) وتسجيل الدخول فشل: نفتح نموذج التسجيل الكامل ومعبّي اللي كتبه
+                // v28.62: مفيش قفل من الموقع. الحماية من التخمين من Firebase Auth نفسه
+                if (e && e.code === 'auth/too-many-requests') { setBox('dauth-error', 'محاولات دخول كتير. Firebase أوقف الدخول مؤقتا، جرّب بعد شوية.'); return; }
+                // v28.63: اسم مستخدم مش مسجل ولسه مفيش حساب: نفتح نموذج الطلب ومعبّي اللي كتبه
                 let unknown = false;
                 try {
                     const u = input.toLowerCase();
@@ -4622,8 +4799,7 @@
                     showToast('اسم المستخدم ده مش مسجل. كمّل بياناتك وابعت طلب إنشاء حساب (لو ده حساب قديم وغلطت في كلمة المرور ارجع وجرب تاني).', 'info');
                     return;
                 }
-                if (left === 0) { showLockScreen(lockUntil); setBox('dauth-error', 'اتقفل الدخول لهذا الحساب مؤقتا بعد 5 محاولات غلط. جرّب بعد ' + (lockMins >= 120 ? Math.round(lockMins / 60) + ' ساعة' : lockMins + ' دقيقة') + ' (والمدة بتتضاعف لو اتكررت).'); return; }
-                setBox('dauth-error', 'اسم المستخدم أو كلمة المرور غير صحيحة.' + (left !== null && left <= 2 ? ' (باقي ' + left + ' محاولة قبل إيقاف الدخول مؤقتا)' : ''));
+                setBox('dauth-error', 'اسم المستخدم أو كلمة المرور غير صحيحة.');
             }
         }
 
@@ -18176,9 +18352,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 await window.fbEnsureAnon();
                 const snap = await getDocs(collection(fbDb, 'exams'));
                 if (!snap.empty) {
-                    const remote = snap.docs.map(d => d.data()).filter(e => e && e.id && Array.isArray(e.questions));
+                    // v28.62: الطالب بيستلم فهرس الامتحانات بس (qmeta). الأسئلة بتتجاب من examQuestions بعد بدء الجلسة
+                    const remote = snap.docs.map(d => d.data()).filter(e => e && e.id && (Array.isArray(e.qmeta) || Array.isArray(e.questions)));
                     if (remote.length) {
-                        window.__remoteWithAnswers = new Set(remote.filter(e => e.questions.some(q => ('modelAnswer' in q) || ('correctIndex' in q))).map(e => e.id));
+                        window.__remoteWithAnswers = new Set(remote.filter(e => (e.questions || []).some(q => ('modelAnswer' in q) || ('correctIndex' in q))).map(e => e.id));
                         remote.forEach(e => { if (!window.__remoteWithAnswers.has(e.id)) e._noKeys = true; });
                         exams = remote;
                         currentDoctorExamId = exams[0].id;
@@ -18198,7 +18375,19 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             await examsLoadedPromise;
             try {
                 const snap = await getDocs(query(collection(fbDb, 'exams'), where('doctorUid', '==', uid)));
-                const remote = snap.docs.map(d => d.data()).filter(e => e && e.id && Array.isArray(e.questions));
+                // v28.62: أسئلة الدكتور من examQuestions (مستند منفصل). لو الامتحان قديم وأسئلته لسه في المستند العام نعلّمه عشان يتنقل عند أول حفظ
+                const qsnap = await getDocs(query(collection(fbDb, 'examQuestions'), where('doctorUid', '==', uid)));
+                const qmap = {}; qsnap.forEach(d => { qmap[d.id] = d.data(); });
+                const remote = snap.docs.map(d => {
+                    const e = d.data(); if (!e || !e.id) return null;
+                    const qd = qmap[d.id];
+                    const hadPublicQs = Array.isArray(e.questions);
+                    if (qd && Array.isArray(qd.questions)) e.questions = qd.questions;
+                    else if (!hadPublicQs) return null;
+                    if (hadPublicQs) e._legacyQ = true;
+                    delete e.qmeta; delete e.qCount;
+                    return e;
+                }).filter(Boolean);
                 window.__remoteWithAnswers = new Set(remote.filter(e => e.questions.some(q => ('modelAnswer' in q) || ('correctIndex' in q))).map(e => e.id));
                 remote.forEach(e => { if (!window.__remoteWithAnswers.has(e.id)) e._noKeys = true; });
                 exams = remote;
@@ -18322,7 +18511,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             // بعد التحديث (F5) أو فتح المتصفح من جديد: نرجع لآخر تاب كان مفتوح
             let last = null;
             try { last = localStorage.getItem('doctor_last_tab_v1'); } catch (e) {}
-            const lastOk = (last === 'admin') ? asAdmin : ['doctor', 'stats', 'email', 'reports'].includes(last);
+            const lastOk = (last === 'admin') ? asAdmin : ['doctor', 'stats', 'email', 'reports', 'tools'].includes(last);
             // v28.47: لوحة الأدمن (كلمة السر) ماتفتحش تلقائي أبداً، بس لما الأدمن يدوس تبويب الأدمن بنفسه
             if (firstAuthEvent && !(sessionState && sessionState.active) && lastOk && last !== 'admin') switchTab(last);
             else switchTab('reports');
@@ -18362,6 +18551,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             try { localStorage.removeItem('doctor_notify_email_v1'); localStorage.removeItem('doctor_notify_owner_v1'); const f1 = document.getElementById('doc-notify-email'); if (f1) f1.value = ''; } catch (e) {}
             window.__adminUnlocked = false;
             window.__myUid = null;
+            try { if (typeof attStop === 'function') attStop(); } catch (e) {}
             window.__myDoctorName = '';
             window.__myProfile = null;
             window.__signedInNoProfileUid = null;
@@ -18394,10 +18584,11 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const uid = window.__myUid;
             exam.doctorUid = uid;
             exam.doctorName = window.__myDoctorName || '';
-            const { pub, keysDoc, reveal } = splitExamForStorage(exam);
+            const { pub, qdoc, keysDoc, reveal } = splitExamForStorage(exam);
             pub.doctorUid = uid; pub.doctorName = window.__myDoctorName || '';
             delete pub.subsCount; delete pub.lastSubId;
             keysDoc.doctorUid = uid;
+            qdoc.doctorUid = uid;
             if (reveal) reveal.doctorUid = uid;
             const eref = doc(fbDb, 'exams', exam.id);
             const existing = await getDoc(eref);
@@ -18414,6 +18605,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                     tx.update(dref, { examsCreated: newCount });
                     tx.set(doc(fbDb, 'examLog', exam.id), { doctorUid: uid, createdAtMs: Date.now() });
                     tx.set(eref, pub);
+                    tx.set(doc(fbDb, 'examQuestions', exam.id), qdoc);
                     if (!exam._noKeys) {
                         tx.set(doc(fbDb, 'examKeys', exam.id), keysDoc);
                         if (reveal) tx.set(doc(fbDb, 'examReveal', exam.id), reveal);
@@ -18422,16 +18614,18 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 if (window.__myProfile) { window.__myProfile.examsCreated = newCount; }
                 return;
             }
+            await setDoc(doc(fbDb, 'examQuestions', exam.id), qdoc);
             if (!exam._noKeys) {
                 await setDoc(doc(fbDb, 'examKeys', exam.id), keysDoc);
                 if (reveal) await setDoc(doc(fbDb, 'examReveal', exam.id), reveal);
                 else { try { await deleteDoc(doc(fbDb, 'examReveal', exam.id)); } catch (e) {} }
             }
-            const upd = Object.assign({}, pub, { accessCode: deleteField() });
+            const upd = Object.assign({}, pub, { accessCode: deleteField(), questions: deleteField() });
             if (!('requiresCode' in pub)) upd.requiresCode = deleteField();
             if (!('windowStartMs' in pub)) upd.windowStartMs = deleteField();
             if (!('windowEndMs' in pub)) upd.windowEndMs = deleteField();
             await setDoc(eref, upd, { merge: true });
+            delete exam._legacyQ;
         };
         // يدمج مفاتيح الإجابة في الامتحانات عند الدكتور، وينقل أي إجابات ما زالت في المستند العام (ترحيل تلقائي لمرة واحدة)
         async function doctorSyncKeys() {
@@ -18450,6 +18644,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                         if (typeof k.accessCode === 'string') ex.accessCode = k.accessCode;
                         else if (pubCode) toMigrate.add(ex.id);
                         if ((ex.startTime && !ex.windowStartMs) || (ex.endTime && !ex.windowEndMs)) toMigrate.add(ex.id);
+                        if (ex._legacyQ) toMigrate.add(ex.id); // v28.62: امتحان قديم أسئلته في المستند العام: أول حفظ ينقلها لـ examQuestions
                         if (typeof k.bookContent === 'string') ex.bookContent = k.bookContent;
                         (ex.questions || []).forEach(q => {
                             const a = k.answers && k.answers[q.id];
@@ -18503,7 +18698,11 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             if (!snap.exists()) {
                 const init = { examId: exam.id, studentId, name: String(name).slice(0, 200), group: String(group).slice(0, 200), uid: me, doctorUid: exam.doctorUid, startedAt: serverTimestamp(), durMin: Number(exam.durationMin) || 0, order: orderJson, answers: '{}', logs: '[]', tabSwitches: 0, fullscreenExits: 0, pasteCount: 0, bigJumps: 0, reloads: 0, savedAt: serverTimestamp() };
                 if (accessCode) init.accessCode = String(accessCode);
-                await setDoc(ref, init);
+                // v28.62: مقعد الطالب (examSeats) بيتكتب مع الجلسة في عملية واحدة، وهو اللي بيفتح له قراءة الأسئلة
+                const sb = writeBatch(fbDb);
+                sb.set(ref, init);
+                sb.set(doc(fbDb, 'examSeats', exam.id + '_' + me), { examId: exam.id, sid, doctorUid: exam.doctorUid });
+                await sb.commit();
                 return { state: 'new', sid, elapsedMs: 0 };
             }
             const d0 = snap.data();
@@ -18515,8 +18714,11 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const elapsedMs = d.savedAt.toMillis() - d.startedAt.toMillis();
             const dur = Number(d.durMin) || 0;
             if (dur > 0 && elapsedMs > dur * 60000 + 30000) return { state: 'ended', sid, data: d };
+            try { await setDoc(doc(fbDb, 'examSeats', d.examId + '_' + me), { examId: d.examId, sid, doctorUid: d.doctorUid }); } catch (e) { console.warn('seat refresh failed', e); }
             return { state: 'resume', sid, data: d, elapsedMs };
         };
+        // الأسئلة بتتجاب بعد ما الجلسة تبدأ بس (القواعد بتمنعها قبل كده)
+        window.fbGetExamQuestions = async (examId) => { const s = await getDoc(doc(fbDb, 'examQuestions', examId)); return (s.exists() && Array.isArray(s.data().questions)) ? s.data().questions : null; };
         window.fbSessionSave = (sid, payload) => updateDoc(doc(fbDb, 'sessions', sid), _SESS_PAYLOAD(payload));
         window.fbListMySessions = async () => {
             const snap = await getDocs(query(collection(fbDb, 'sessions'), where('doctorUid', '==', window.__myUid)));
@@ -18527,7 +18729,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         window.fbFinalizeSession = async (sid, sub) => {
             const b = writeBatch(fbDb);
             b.set(doc(fbDb, 'submissions', sid), sub);
-            b.set(doc(fbDb, 'attempts', sid), { examId: sub.examId, studentId: sub.id, createdAtMs: Date.now() });
+            b.set(doc(fbDb, 'attempts', sid), { examId: sub.examId, studentId: sub.id, createdAtMs: Date.now(), doctorUid: sub.doctorUid });
             b.delete(doc(fbDb, 'sessions', sid));
             await b.commit();
         };
@@ -18544,11 +18746,11 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             if (es.data().doctorUid) { try { const ds = await tx.get(doc(fbDb, 'publicDoctors', es.data().doctorUid)); mx = ds.exists() ? ds.data().maxSubsPerExam : undefined; } catch (e) {} }
             if (typeof mx === 'number' && cnt + 1 > mx) { const e = new Error('FULL'); e.code = 'app/exam-full'; throw e; }
             tx.set(doc(fbDb, 'submissions', subId), data);
-            tx.set(aref, { examId: data.examId, studentId: data.id, createdAtMs: Date.now() });
+            tx.set(aref, { examId: data.examId, studentId: data.id, createdAtMs: Date.now(), doctorUid: data.doctorUid });
             tx.update(eref, { subsCount: cnt + 1, lastSubId: subId });
             tx.delete(doc(fbDb, 'sessions', subId));
         });
-        window.fbMakeTicket = (examId, subId, uid) => setDoc(doc(fbDb, 'tickets', examId + '_' + uid), { examId: examId, subId: subId, createdAtMs: Date.now() });
+        window.fbMakeTicket = (examId, subId, uid, doctorUid) => setDoc(doc(fbDb, 'tickets', examId + '_' + uid), { examId: examId, subId: subId, createdAtMs: Date.now(), doctorUid: doctorUid });
         window.fbGetSubmission = async (id) => { const s = await getDoc(doc(fbDb, 'submissions', id)); return s.exists() ? s.data() : null; };
         window.fbIdToken = async () => { const u = fbAuth.currentUser; return (u && !u.isAnonymous) ? u.getIdToken() : ''; };
         window.fbGetReveal = async (examId) => { const s = await getDoc(doc(fbDb, 'examReveal', examId)); return s.exists() ? s.data() : null; };
@@ -18607,10 +18809,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const exIds = Array.from(new Set(recs.map(r => r.examId).filter(Boolean)));
             const subIds = new Set(recs.map(r => `${r.examId}_${r.id}`));
             for (const ex of exIds) {
-                try { (await getDocs(query(collection(fbDb, 'attempts'), where('examId', '==', ex)))).docs.forEach(d => { if (subIds.has(d.id)) refs.push(d.ref); }); } catch (e) { console.warn('attempts read failed', e); }
+                try { (await getDocs(query(collection(fbDb, 'attempts'), where('doctorUid', '==', window.__myUid), where('examId', '==', ex)))).docs.forEach(d => { if (subIds.has(d.id)) refs.push(d.ref); }); } catch (e) { console.warn('attempts read failed', e); }
                 try { (await getDocs(query(collection(fbDb, 'submissions'), where('doctorUid', '==', window.__myUid), where('examId', '==', ex)))).docs.forEach(d => { if (subIds.has(d.id)) refs.push(d.ref); }); } catch (e) { console.warn('submissions read failed', e); }
                 try {
-                    const tk = await getDocs(query(collection(fbDb, 'tickets'), where('examId', '==', ex)));
+                    const tk = await getDocs(query(collection(fbDb, 'tickets'), where('doctorUid', '==', window.__myUid), where('examId', '==', ex)));
                     tk.docs.forEach(d => { if (subIds.has(d.data().subId)) refs.push(d.ref); });
                 } catch (e) { console.warn('tickets read failed', e); }
             }
@@ -18622,13 +18824,14 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             let failed = 0;
             const me = window.__myUid;
             const refs = [];
-            try { (await getDocs(query(collection(fbDb, 'attempts'), where('examId', '==', examId)))).docs.forEach(d => refs.push(d.ref)); } catch (e) { failed++; }
+            try { (await getDocs(query(collection(fbDb, 'attempts'), where('doctorUid', '==', me), where('examId', '==', examId)))).docs.forEach(d => refs.push(d.ref)); } catch (e) { failed++; }
             try { (await getDocs(query(collection(fbDb, 'submissions'), where('doctorUid', '==', me), where('examId', '==', examId)))).docs.forEach(d => refs.push(d.ref)); } catch (e) { failed++; }
-            try { (await getDocs(query(collection(fbDb, 'tickets'), where('examId', '==', examId)))).docs.forEach(d => refs.push(d.ref)); } catch (e) { failed++; }
+            try { (await getDocs(query(collection(fbDb, 'tickets'), where('doctorUid', '==', me), where('examId', '==', examId)))).docs.forEach(d => refs.push(d.ref)); } catch (e) { failed++; }
+            try { (await getDocs(query(collection(fbDb, 'examSeats'), where('doctorUid', '==', me), where('examId', '==', examId)))).docs.forEach(d => refs.push(d.ref)); } catch (e) { failed++; }
             if (withResults) { try { (await getDocs(query(collection(fbDb, 'results'), where('doctorUid', '==', me), where('examId', '==', examId)))).docs.forEach(d => refs.push(d.ref)); } catch (e) { failed++; } }
             refs.push(doc(fbDb, 'settings', 'autosend_' + examId));
             failed += await _delMany(refs);
-            failed += await _delMany([doc(fbDb, 'examKeys', examId), doc(fbDb, 'examReveal', examId)]);
+            failed += await _delMany([doc(fbDb, 'examKeys', examId), doc(fbDb, 'examReveal', examId), doc(fbDb, 'examQuestions', examId)]);
             failed += await _delMany([doc(fbDb, 'exams', examId)]);
             return failed;
         };
@@ -18867,6 +19070,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const attempts = await pick('attempts', d => d.data().examId);
             const submissions = await pick('submissions', d => d.data().examId);
             const tickets = await pick('tickets', d => d.data().examId);
+            const seats = await pick('examSeats', d => d.data().examId);
             const autosend = (await getDocs(collection(db, 'settings'))).docs.filter(d => d.id.startsWith('autosend_') && d.id.length > 9 && !exIds.has(d.id.slice(9)));
             const keyIds = logIds.filter(id => !exIds.has(id));
             const docIds = new Set((await getDocs(collection(db, 'doctors'))).docs.map(d => d.id));
@@ -18876,7 +19080,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const pubDead = (await getDocs(collection(db, 'publicDoctors'))).docs.filter(d => !docIds.has(d.id));
             let unameDead = [], unameReadable = true;
             try { unameDead = (await getDocs(collection(db, 'usernames'))).docs.filter(d => { const u = d.data().uid; return !u || !docIds.has(u); }); } catch (e) { unameReadable = false; }
-            return { pubDead: pubDead.map(d => d.ref), unameDead: unameDead.map(d => d.ref), unameReadable, resDeadDoctor: resDeadDoctor.map(d => d.ref), resNoOwner: resNoOwner.map(d => d.ref), deadUids: resDeadDoctor.map(d => d.data().doctorUid), attempts: attempts.map(d => d.ref), submissions: submissions.map(d => d.ref), tickets: tickets.map(d => d.ref), autosend: autosend.map(d => d.ref), keyIds, examIdsOf: { attempts: attempts.map(d => d.data().examId), submissions: submissions.map(d => d.data().examId), tickets: tickets.map(d => d.data().examId) } };
+            return { pubDead: pubDead.map(d => d.ref), unameDead: unameDead.map(d => d.ref), unameReadable, resDeadDoctor: resDeadDoctor.map(d => d.ref), resNoOwner: resNoOwner.map(d => d.ref), deadUids: resDeadDoctor.map(d => d.data().doctorUid), attempts: attempts.map(d => d.ref), submissions: submissions.map(d => d.ref), tickets: tickets.map(d => d.ref), seats: seats.map(d => d.ref), autosend: autosend.map(d => d.ref), keyIds, examIdsOf: { attempts: attempts.map(d => d.data().examId), submissions: submissions.map(d => d.data().examId), tickets: tickets.map(d => d.data().examId), seats: seats.map(d => d.data().examId) } };
         };
         const _orphClean = async (db, scan, includeNoOwner) => {
             let deleted = 0, failed = 0, skipped = 0;
@@ -18889,11 +19093,11 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 }
             };
             const refs = [];
-            for (const k of ['attempts', 'submissions', 'tickets']) {
+            for (const k of ['attempts', 'submissions', 'tickets', 'seats']) {
                 for (let i = 0; i < scan[k].length; i++) { if (await stillGone(scan.examIdsOf[k][i])) refs.push(scan[k][i]); else skipped++; }
             }
             for (const r of scan.autosend) { if (await stillGone(r.id.slice(9))) refs.push(r); else skipped++; }
-            for (const id of scan.keyIds) { if (await stillGone(id)) refs.push(doc(db, 'examKeys', id), doc(db, 'examReveal', id)); else skipped++; }
+            for (const id of scan.keyIds) { if (await stillGone(id)) refs.push(doc(db, 'examKeys', id), doc(db, 'examReveal', id), doc(db, 'examQuestions', id)); else skipped++; }
             const doctorGone = {};
             for (let i = 0; i < scan.resDeadDoctor.length; i++) {
                 const u = scan.deadUids[i];
@@ -18960,13 +19164,15 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const examIds = exSnap.docs.map(d => d.id);
             const refs = [];
             for (const part of _chunk(examIds, 30)) {
-                (await getDocs(query(collection(fbDb, 'attempts'), where('examId', 'in', part)))).docs.forEach(d => refs.push(d.ref));
-                (await getDocs(query(collection(fbDb, 'tickets'), where('examId', 'in', part)))).docs.forEach(d => refs.push(d.ref));
+                (await getDocs(query(collection(fbDb, 'attempts'), where('doctorUid', '==', me), where('examId', 'in', part)))).docs.forEach(d => refs.push(d.ref));
+                (await getDocs(query(collection(fbDb, 'tickets'), where('doctorUid', '==', me), where('examId', 'in', part)))).docs.forEach(d => refs.push(d.ref));
             }
             (await getDocs(query(collection(fbDb, 'submissions'), where('doctorUid', '==', me)))).docs.forEach(d => refs.push(d.ref));
             (await getDocs(query(collection(fbDb, 'results'), where('doctorUid', '==', me)))).docs.forEach(d => refs.push(d.ref));
             (await getDocs(query(collection(fbDb, 'examKeys'), where('doctorUid', '==', me)))).docs.forEach(d => refs.push(d.ref));
             (await getDocs(query(collection(fbDb, 'examReveal'), where('doctorUid', '==', me)))).docs.forEach(d => refs.push(d.ref));
+            (await getDocs(query(collection(fbDb, 'examQuestions'), where('doctorUid', '==', me)))).docs.forEach(d => refs.push(d.ref));
+            (await getDocs(query(collection(fbDb, 'examSeats'), where('doctorUid', '==', me)))).docs.forEach(d => refs.push(d.ref));
             for (const id of examIds) { const a = await getDoc(doc(fbDb, 'settings', 'autosend_' + id)); if (a.exists()) refs.push(a.ref); }
             const st = await getDoc(doc(fbDb, 'settings', 'doc_' + me)); if (st.exists()) refs.push(st.ref);
             let failed = await _delMany(refs);
@@ -18989,13 +19195,15 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const examIds = exSnap.docs.map(d => d.id);
             const refs = [];
             examIds.forEach(id => {
-                refs.push(doc(fbDb, 'examKeys', id), doc(fbDb, 'examReveal', id), doc(fbDb, 'settings', 'autosend_' + id));
+                refs.push(doc(fbDb, 'examKeys', id), doc(fbDb, 'examReveal', id), doc(fbDb, 'examQuestions', id), doc(fbDb, 'settings', 'autosend_' + id));
             });
             for (const part of _chunk(examIds, 30)) {
                 const at = await getDocs(query(collection(fbDb, 'attempts'), where('examId', 'in', part)));
                 at.docs.forEach(d => refs.push(d.ref));
                 const tk = await getDocs(query(collection(fbDb, 'tickets'), where('examId', 'in', part)));
                 tk.docs.forEach(d => refs.push(d.ref));
+                const st0 = await getDocs(query(collection(fbDb, 'examSeats'), where('examId', 'in', part)));
+                st0.docs.forEach(d => refs.push(d.ref));
             }
             const sb = await getDocs(query(collection(fbDb, 'submissions'), where('doctorUid', '==', uid)));
             sb.docs.forEach(d => refs.push(d.ref));
@@ -19065,6 +19273,594 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const mx = ds.exists() ? ds.data().maxSubsPerExam : undefined;
             return typeof mx === 'number' && (es.data().subsCount || 0) >= mx;
         };
+
+        // =====================================================================
+        // v28.64 — أدوات الدكتور: أداة الحضور
+        // محاضرات لكل دكتور + كود QR لكل محاضرة (تشغيل/إيقاف/مدة/تغيير الكود)
+        // + تسجيل حضور الطالب من الكود + تصدير Excel لكل محاضرة + قالب واستيراد
+        // =====================================================================
+        const ATT_L = 'attLectures';
+        const ATT_R = 'attRecords';
+        const attState = { lectures: [], recs: {}, counts: {}, openId: null, qrOpen: false, unsub: [], started: false, tick: null, err: null, stu: null, autoOff: {} };
+        window.attState = attState;
+
+        function attEsc(s) { return escapeHtml(String(s == null ? '' : s)); }
+        function attRand(n) {
+            n = n || 9;
+            const A = 'abcdefghijkmnpqrstuvwxyz23456789';
+            let out = '';
+            try { const b = new Uint8Array(n); crypto.getRandomValues(b); for (let i = 0; i < n; i++) out += A[b[i] % A.length]; }
+            catch (e) { for (let i = 0; i < n; i++) out += A[Math.floor(Math.random() * A.length)]; }
+            return out;
+        }
+        function attHash(s) {
+            let h = 0x811c9dc5; const str = String(s || '');
+            for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+            return h.toString(36);
+        }
+        function attSidKey(sid) { return String(sid || '').replace(/[\s\u200f\u200e._\-]/g, '').toLowerCase(); }
+        function attRecId(lectureId, sid) { return lectureId + '__' + attHash(attSidKey(sid)); }
+        function attClock(ms) { try { return new Date(ms).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return '—'; } }
+        function attDay(ms) { try { return new Date(ms).toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' }); } catch (e) { return '—'; } }
+        function attUrl(id, token) { return location.origin + location.pathname + '?att=' + encodeURIComponent(id) + '&t=' + encodeURIComponent(token || ''); }
+        function attLeft(l) { if (!l || !l.qrOn || !l.qrUntilMs) return null; return Math.max(0, l.qrUntilMs - Date.now()); }
+        function attStateOf(l) {
+            if (!l || !l.qrOn) return 'off';
+            if (l.qrUntilMs && Date.now() >= l.qrUntilMs) return 'expired';
+            return 'on';
+        }
+        function attChip(st, l) {
+            if (st === 'on') {
+                const left = attLeft(l);
+                const txt = left == null ? 'شغال' : ('باقي ' + Math.floor(left / 60000) + ':' + String(Math.floor((left % 60000) / 1000)).padStart(2, '0'));
+                return '<span class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-1 text-[0.6875rem] font-extrabold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>' + txt + '</span>';
+            }
+            if (st === 'expired') return '<span class="inline-flex items-center gap-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 px-2 py-1 text-[0.6875rem] font-extrabold">انتهت المدة</span>';
+            return '<span class="inline-flex items-center gap-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 px-2 py-1 text-[0.6875rem] font-extrabold">مقفول</span>';
+        }
+        function attCountChip(n) {
+            return '<span class="inline-flex items-center gap-1 rounded-lg bg-primary-50 text-primary-700 border border-primary-200 px-2 py-1 text-[0.6875rem] font-extrabold"><i data-lucide="users" class="w-3.5 h-3.5"></i>' + n + ' حاضر</span>';
+        }
+
+        // ---------- QR ----------
+        function attDrawQr(canvas, text, size) {
+            if (!canvas || typeof qrcode !== 'function') return false;
+            try {
+                const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+                const n = qr.getModuleCount();
+                const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+                const css = size || 216;
+                const px = Math.round(css * dpr);
+                canvas.width = px; canvas.height = px;
+                canvas.style.width = css + 'px'; canvas.style.height = css + 'px';
+                const g = canvas.getContext('2d');
+                g.fillStyle = '#ffffff'; g.fillRect(0, 0, px, px);
+                const q = 3, cell = px / (n + q * 2);
+                g.fillStyle = '#0b0f19';
+                for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect(Math.round((c + q) * cell), Math.round((r + q) * cell), Math.ceil(cell), Math.ceil(cell));
+                return true;
+            } catch (e) { console.warn('qr draw failed', e); return false; }
+        }
+
+        // ---------- البيانات ----------
+        function attStopSubs() { (attState.unsub || []).forEach(f => { try { f(); } catch (e) {} }); attState.unsub = []; }
+        async function attStart() {
+            const uid = window.__myUid;
+            if (!uid || attState.started) return;
+            attState.started = true;
+            attStopSubs();
+            try {
+                attState.unsub.push(onSnapshot(query(collection(fbDb, ATT_L), where('doctorUid', '==', uid)), snap => {
+                    attState.lectures = snap.docs.map(d => Object.assign({ id: d.id }, d.data()))
+                        .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                    attState.err = null;
+                    attRender();
+                }, err => { console.warn('att lectures', err); attState.err = err; attRender(); }));
+                attState.unsub.push(onSnapshot(query(collection(fbDb, ATT_R), where('doctorUid', '==', uid)), snap => {
+                    const recs = {}, counts = {};
+                    snap.docs.forEach(d => {
+                        const v = Object.assign({ id: d.id }, d.data());
+                        const lid = v.lectureId || '';
+                        (recs[lid] = recs[lid] || []).push(v);
+                        counts[lid] = (counts[lid] || 0) + 1;
+                    });
+                    Object.keys(recs).forEach(k => recs[k].sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0)));
+                    attState.recs = recs; attState.counts = counts;
+                    attRender();
+                }, err => { console.warn('att records', err); attState.err = err; attRender(); }));
+            } catch (e) { console.warn('att start failed', e); }
+            if (!attState.tick) attState.tick = setInterval(attTick, 1000);
+        }
+        function attStop() {
+            attState.started = false; attStopSubs();
+            if (attState.tick) { clearInterval(attState.tick); attState.tick = null; }
+            attState.lectures = []; attState.recs = {}; attState.counts = {}; attState.openId = null; attState.qrOpen = false;
+        }
+        function attLecture(id) { return (attState.lectures || []).find(l => l.id === id) || null; }
+
+        // ---------- الرسم ----------
+        function attRender() {
+            const rows = document.getElementById('att-list-rows');
+            if (!rows) return;
+            const list = attState.lectures || [];
+            const warn = document.getElementById('att-rules-warn');
+            if (warn) warn.classList.toggle('hidden', !attState.err);
+
+            // قائمة المحاضرات
+            document.getElementById('att-list-empty').classList.toggle('hidden', list.length > 0);
+            document.getElementById('att-list-wrap').classList.toggle('hidden', list.length === 0);
+            const total = list.reduce((a, l) => a + (attState.counts[l.id] || 0), 0);
+            const sum = document.getElementById('att-list-summary');
+            if (sum) sum.textContent = list.length ? (list.length + ' محاضرة • ' + total + ' تسجيل حضور') : '';
+            rows.innerHTML = list.map(l => {
+                const st = attStateOf(l);
+                const n = attState.counts[l.id] || 0;
+                const recs = attState.recs[l.id] || [];
+                const last = recs.length ? recs[recs.length - 1].createdAtMs : 0;
+                return '<div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 hover:bg-slate-50 transition">' +
+                    '<button type="button" onclick="attOpenLecture(\'' + l.id + '\')" class="w-full sm:w-auto sm:flex-1 min-w-0 text-right">' +
+                    '<div class="text-sm font-extrabold text-slate-900 leading-snug break-words">' + attEsc(l.title || 'محاضرة') + '</div>' +
+                    '<div class="text-[0.6875rem] text-slate-500 mt-0.5 whitespace-normal">' + attDay(l.createdAtMs) + (last ? (' • آخر تسجيل ' + attClock(last)) : ' • مفيش تسجيل لسه') + '</div>' +
+                    '</button>' +
+                    '<div class="flex w-full sm:w-auto items-center justify-between sm:justify-end gap-2 shrink-0">' +
+                    '<div class="flex items-center gap-2 shrink-0">' + attCountChip(n) + attChip(st, l) + '</div>' +
+                    '<div class="flex items-center gap-1.5 shrink-0">' +
+                    '<button type="button" onclick="attOpenLecture(\'' + l.id + '\')" title="فتح المحاضرة" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition"><i data-lucide="folder-open" class="w-4 h-4"></i></button>' +
+                    '<button type="button" onclick="attExportLecture(\'' + l.id + '\')" title="تصدير Excel" class="w-9 h-9 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center transition"><i data-lucide="download" class="w-4 h-4"></i></button>' +
+                    '<button type="button" onclick="attOpenQr(\'' + l.id + '\')" title="كود الحضور" class="w-9 h-9 rounded-lg bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-200 flex items-center justify-center transition"><i data-lucide="qr-code" class="w-4 h-4"></i></button>' +
+                    '</div></div></div>';
+            }).join('');
+
+            // المحاضرة المفتوحة
+            const open = attState.openId ? attLecture(attState.openId) : null;
+            document.getElementById('att-open-wrap').classList.toggle('hidden', !open);
+            document.getElementById('att-list-wrap').classList.toggle('hidden', !!open || list.length === 0);
+            document.getElementById('att-list-empty').classList.toggle('hidden', !!open || list.length > 0);
+            document.getElementById('att-list-head').classList.toggle('hidden', !!open);
+            if (open) attRenderOpen(open);
+            refreshIcons();
+        }
+
+        function attRenderOpen(l) {
+            const n = attState.counts[l.id] || 0;
+            const st = attStateOf(l);
+            document.getElementById('att-open-title').textContent = l.title || 'محاضرة';
+            document.getElementById('att-open-meta').innerHTML = attCountChip(n) + attChip(st, l) +
+                '<span class="text-[0.6875rem] text-slate-500 font-bold">اتعملت ' + attDay(l.createdAtMs) + '</span>';
+            const recs = attState.recs[l.id] || [];
+            const body = document.getElementById('att-rec-rows');
+            document.getElementById('att-rec-empty').classList.toggle('hidden', recs.length > 0);
+            document.getElementById('att-rec-table').classList.toggle('hidden', recs.length === 0);
+            body.innerHTML = recs.map((r, i) => '<div class="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 transition">' +
+                '<span class="w-6 text-[0.6875rem] font-bold text-slate-400 shrink-0">' + (i + 1) + '</span>' +
+                '<div class="min-w-0 flex-1"><div class="text-sm font-bold text-slate-900 truncate">' + attEsc(r.name) + '</div>' +
+                '<div class="text-[0.6875rem] text-slate-500" dir="ltr">' + attEsc(r.sid) + '</div></div>' +
+                '<span class="text-[0.6875rem] text-slate-400 font-bold shrink-0">' + attClock(r.createdAtMs) + '</span>' +
+                '<button type="button" onclick="attDeleteRecord(\'' + l.id + '\',\'' + r.id + '\')" title="مسح التسجيل" class="w-8 h-8 rounded-lg text-rose-700 hover:bg-rose-50 flex items-center justify-center transition shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
+                '</div>').join('');
+
+            const qrWrap = document.getElementById('att-qr-wrap');
+            qrWrap.classList.toggle('hidden', !attState.qrOpen);
+            if (attState.qrOpen) attRenderQr(l);
+        }
+
+        function attRenderQr(l) {
+            const st = attStateOf(l);
+            const url = attUrl(l.id, l.qrToken || '');
+            const cv = document.getElementById('att-qr-canvas');
+            const ok = attDrawQr(cv, url, 216);
+            const box = document.getElementById('att-qr-stage');
+            if (box) box.classList.toggle('opacity-30', st !== 'on');
+            const chip = document.getElementById('att-qr-status');
+            if (chip) chip.innerHTML = attChip(st, l);
+            const hint = document.getElementById('att-qr-hint');
+            if (hint) hint.textContent = st === 'on'
+                ? 'الطالب بيمسح الكود، بيكتب اسمه ورقمه المميز، وبيسجل حضوره — والحاضرين بيتحدثوا هنا على طول.'
+                : (st === 'expired' ? 'المدة خلصت والكود وقف لوحده. شغّله تاني أو غيّر المدة.' : 'الكود مقفول دلوقتي. شغّله وقت المحاضرة عشان الطلاب يسجلوا.');
+            const tog = document.getElementById('att-qr-toggle');
+            if (tog) tog.checked = !!l.qrOn;
+            const dur = document.getElementById('att-qr-duration');
+            if (dur) {
+                const want = String(l.qrDurMin == null ? '' : l.qrDurMin);
+                dur.value = [...dur.options].some(o => o.value === want) ? want : '';
+            }
+            const link = document.getElementById('att-qr-link');
+            if (link) link.value = url;
+            const rot = document.getElementById('att-qr-rotated');
+            if (rot) rot.textContent = l.qrToken ? ('كود المحاضرة: ' + l.qrToken.slice(0, 4) + '…') : '';
+            if (!ok) { const w = document.getElementById('att-qr-warn'); if (w) w.classList.remove('hidden'); }
+        }
+
+        function attTick() {
+            const l = attState.openId ? attLecture(attState.openId) : null;
+            if (!l) return;
+            const chip = document.getElementById('att-open-meta');
+            if (chip) {
+                const n = attState.counts[l.id] || 0;
+                chip.innerHTML = attCountChip(n) + attChip(attStateOf(l), l) +
+                    '<span class="text-[0.6875rem] text-slate-500 font-bold">اتعملت ' + attDay(l.createdAtMs) + '</span>';
+            }
+            if (attState.qrOpen) {
+                const c2 = document.getElementById('att-qr-status');
+                if (c2) c2.innerHTML = attChip(attStateOf(l), l);
+            }
+            // إيقاف تلقائي لما المدة تخلص (مرة واحدة)
+            if (attStateOf(l) === 'expired' && !attState.autoOff[l.id]) {
+                attState.autoOff[l.id] = true;
+                attSetQr(l.id, false, { silent: true });
+            }
+            if (attStateOf(l) === 'on') attState.autoOff[l.id] = false;
+        }
+
+        // ---------- أفعال المحاضرات ----------
+        function attShowNewForm(show) {
+            document.getElementById('att-new-form').classList.toggle('hidden', !show);
+            if (show) setTimeout(() => { try { document.getElementById('att-new-title').focus(); } catch (e) {} }, 50);
+        }
+        async function attCreateLecture() {
+            const inp = document.getElementById('att-new-title');
+            const title = String(inp.value || '').trim();
+            if (title.length < 2) { showToast('اكتب اسم المحاضرة الأول', 'warning'); inp.focus(); return; }
+            const uid = window.__myUid;
+            if (!uid) { showToast('لازم تسجل دخول الدكتور الأول', 'danger'); return; }
+            const btn = document.getElementById('att-new-btn');
+            btn.disabled = true; btn.textContent = 'بيتحفظ…';
+            const id = 'L' + Date.now().toString(36) + attRand(5);
+            try {
+                await setDoc(doc(fbDb, ATT_L, id), {
+                    doctorUid: uid, title, createdAtMs: Date.now(),
+                    qrOn: false, qrUntilMs: null, qrToken: attRand(9), qrDurMin: null
+                });
+                inp.value = '';
+                attShowNewForm(false);
+                attState.openId = id; attState.qrOpen = false;
+                showToast('تم إنشاء المحاضرة — دوس على "كود المحاضرة" عشان تشغّله وقت الحضور', 'success');
+                attRender();
+            } catch (e) {
+                console.warn('create lecture', e);
+                showToast(/permission|insufficient/i.test(String(e && (e.code || e.message))) ? 'قواعد قاعدة البيانات مش بتسمح بالحفظ — لازم تتحدث القواعد الأول' : 'تعذر إنشاء المحاضرة — جرب تاني', 'danger');
+            } finally { btn.disabled = false; btn.textContent = 'حفظ المحاضرة'; }
+        }
+        function attOpenLecture(id) {
+            attState.openId = id; attState.qrOpen = false;
+            attRender();
+            try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+        }
+        function attBack() { attState.openId = null; attState.qrOpen = false; attRender(); }
+        async function attDeleteLecture(id) {
+            const l = attLecture(id); if (!l) return;
+            const n = attState.counts[id] || 0;
+            const ok = await showConfirmModal({
+                title: 'حذف المحاضرة',
+                message: 'هتتمسح المحاضرة "' + (l.title || '') + '" و' + (n ? (n + ' تسجيل حضور') : 'كل تسجيلاتها') + ' نهائيًا. مفيش رجوع.',
+                confirmLabel: 'احذف', cancelLabel: 'إلغاء'
+            });
+            if (!ok) return;
+            try {
+                const recs = (attState.recs[id] || []);
+                for (let i = 0; i < recs.length; i += 400) {
+                    const b = writeBatch(fbDb);
+                    recs.slice(i, i + 400).forEach(r => b.delete(doc(fbDb, ATT_R, r.id)));
+                    await b.commit();
+                }
+                await deleteDoc(doc(fbDb, ATT_L, id));
+                if (attState.openId === id) { attState.openId = null; attState.qrOpen = false; }
+                showToast('اتمسحت المحاضرة', 'info');
+                attRender();
+            } catch (e) { console.warn(e); showToast('تعذر حذف المحاضرة — جرب تاني', 'danger'); }
+        }
+        async function attDeleteRecord(lectureId, recId) {
+            const ok = await showConfirmModal({ title: 'مسح التسجيل', message: 'هيتشال اسم الطالب ده من حضور المحاضرة. متأكد؟', confirmLabel: 'امسح', cancelLabel: 'إلغاء' });
+            if (!ok) return;
+            try { await deleteDoc(doc(fbDb, ATT_R, recId)); showToast('اتمسح التسجيل', 'info'); }
+            catch (e) { console.warn(e); showToast('تعذر مسح التسجيل', 'danger'); }
+        }
+
+        // ---------- كود الحضور ----------
+        function attOpenQr(id) { attState.openId = id; attState.qrOpen = true; attRender(); try { document.getElementById('att-qr-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+        function attCloseQr() { attState.qrOpen = false; attRender(); }
+        async function attSetQr(id, on, opt) {
+            const l = attLecture(id); if (!l) return;
+            opt = opt || {};
+            const dur = l.qrDurMin ? Number(l.qrDurMin) : 0;
+            const patch = { qrOn: !!on };
+            if (on) {
+                patch.qrUntilMs = dur > 0 ? (Date.now() + dur * 60000) : null;
+                if (!l.qrToken) patch.qrToken = attRand(9);
+            } else {
+                patch.qrUntilMs = null;
+            }
+            try {
+                await updateDoc(doc(fbDb, ATT_L, id), patch);
+                if (!opt.silent) showToast(on ? 'الكود شغال — الطلاب يقدروا يسجلوا حضورهم دلوقتي' : 'الكود وقف', on ? 'success' : 'info');
+            } catch (e) { console.warn(e); showToast('تعذر تغيير حالة الكود', 'danger'); }
+        }
+        async function attSetDuration(id, val) {
+            const l = attLecture(id); if (!l) return;
+            const mins = val === '' ? null : Number(val);
+            const patch = { qrDurMin: mins };
+            if (l.qrOn) patch.qrUntilMs = (mins && mins > 0) ? (Date.now() + mins * 60000) : null;
+            try {
+                await updateDoc(doc(fbDb, ATT_L, id), patch);
+                showToast(mins ? ('الكود هيقف لوحده بعد ' + mins + ' دقيقة') : 'الكود هيفضل شغال لحد ما تقفله', 'info');
+            } catch (e) { console.warn(e); showToast('تعذر حفظ المدة', 'danger'); }
+        }
+        async function attRotateToken(id) {
+            const l = attLecture(id); if (!l) return;
+            const ok = await showConfirmModal({
+                title: 'تغيير الكود',
+                message: 'هيتعمل كود جديد للمحاضرة دي، والكود القديم هيقف فورًا ومحدش هيقدر يسجل بيه. الحضور اللي اتسجل قبل كده زي ما هو.',
+                confirmLabel: 'غيّر الكود', cancelLabel: 'إلغاء'
+            });
+            if (!ok) return;
+            const dur = l.qrDurMin ? Number(l.qrDurMin) : 0;
+            const patch = { qrToken: attRand(9) };
+            if (l.qrOn) patch.qrUntilMs = dur > 0 ? (Date.now() + dur * 60000) : null;
+            try {
+                await updateDoc(doc(fbDb, ATT_L, id), patch);
+                attState.autoOff[id] = false;
+                showToast('اتعمل كود جديد — الكود القديم وقف', 'success');
+            } catch (e) { console.warn(e); showToast('تعذر تغيير الكود', 'danger'); }
+        }
+        function attCopyLink() {
+            const el = document.getElementById('att-qr-link');
+            if (!el) return;
+            const v = el.value;
+            const done = () => showToast('اتنسخ رابط المحاضرة', 'success');
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(v).then(done).catch(() => { el.select(); document.execCommand('copy'); done(); }); return; }
+            } catch (e) {}
+            try { el.select(); document.execCommand('copy'); done(); } catch (e) { showToast('انسخ الرابط من الخانة', 'info'); }
+        }
+        async function attDownloadQrImage() {
+            const l = attState.openId ? attLecture(attState.openId) : null; if (!l) return;
+            const url = attUrl(l.id, l.qrToken || '');
+            if (typeof qrcode !== 'function') { showToast('مكتبة الكود مش متحملة — حدّث الصفحة', 'danger'); return; }
+            try {
+                const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+                const n = qr.getModuleCount();
+                const W = 720, H = 900;
+                const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+                const g = cv.getContext('2d');
+                const fam = getComputedStyle(document.body).fontFamily || 'sans-serif';
+                g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+                g.strokeStyle = '#1e1b4b'; g.lineWidth = 6; g.strokeRect(3, 3, W - 6, H - 6);
+                g.textAlign = 'center'; g.textBaseline = 'middle'; try { g.direction = 'rtl'; } catch (e) {}
+                const fit = (txt, px, weight, color, y) => {
+                    let size = px; txt = String(txt || '');
+                    g.font = weight + ' ' + size + 'px ' + fam;
+                    while (g.measureText(txt).width > 620 && size > 18) { size -= 2; g.font = weight + ' ' + size + 'px ' + fam; }
+                    if (g.measureText(txt).width > 620) { while (txt.length > 4 && g.measureText(txt + '…').width > 620) txt = txt.slice(0, -1); txt += '…'; }
+                    g.fillStyle = color; g.fillText(txt, W / 2, y);
+                };
+                fit('BiLab', 40, '800', '#1e1b4b', 90);
+                fit(l.title || 'محاضرة', 30, '700', '#0f172a', 160);
+                const sub = [window.__myDoctorName || '', 'حضور المحاضرة'].filter(Boolean).join(' • ');
+                fit(sub, 24, '500', '#475569', 205);
+                const qz = 4, box = Math.floor(440 / (n + qz * 2)), qs = box * (n + qz * 2);
+                const ox = Math.round((W - qs) / 2), oy = 250;
+                g.fillStyle = '#fff'; g.fillRect(ox, oy, qs, qs);
+                g.fillStyle = '#000';
+                for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect(ox + (c + qz) * box, oy + (r + qz) * box, box, box);
+                fit('امسح الكود وسجّل حضورك', 22, '700', '#334155', oy + qs + 50);
+                const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+                if (!blob) { showToast('تعذر إنشاء صورة الكود', 'danger'); return; }
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'BiLab-حضور-' + String(l.title || l.id).replace(/[^\u0600-\u06FFA-Za-z0-9_-]+/g, '_').slice(0, 40) + '.png';
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                showToast('نزلت صورة الكود', 'success');
+            } catch (e) { console.warn(e); showToast('تعذر تنزيل صورة الكود', 'danger'); }
+        }
+
+        // ---------- Excel ----------
+        function attStamp() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        function attSafeName(s) { return String(s || '').replace(/[^\u0600-\u06FFA-Za-z0-9_-]+/g, '_').slice(0, 40) || 'محاضرة'; }
+        function attExportLecture(id) {
+            const l = attLecture(id); if (!l) return;
+            if (typeof XLSX === 'undefined') { showToast('مكتبة الإكسيل مش متحملة — حدّث الصفحة', 'danger'); return; }
+            const recs = (attState.recs[id] || []);
+            if (!recs.length) { showToast('مفيش حضور متسجل في المحاضرة دي لسه', 'warning'); return; }
+            const rows = recs.map(r => ({ 'الاسم': r.name || '', 'الرقم المميز': r.sid || '' }));
+            const ws = XLSX.utils.json_to_sheet(rows, { header: ['الاسم', 'الرقم المميز'] });
+            ws['!cols'] = [{ wch: 34 }, { wch: 18 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'الحضور');
+            XLSX.writeFile(wb, 'حضور_' + attSafeName(l.title) + '_' + attStamp() + '.xlsx');
+            showToast('نزل ملف الحضور (' + rows.length + ' طالب)', 'success');
+        }
+        function attDownloadTemplate() {
+            if (typeof XLSX === 'undefined') { showToast('مكتبة الإكسيل مش متحملة — حدّث الصفحة', 'danger'); return; }
+            const ws = XLSX.utils.json_to_sheet([], { header: ['الاسم', 'الرقم المميز'] });
+            ws['!cols'] = [{ wch: 34 }, { wch: 18 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'الحضور');
+            XLSX.writeFile(wb, 'قالب_حضور_BiLab.xlsx');
+            showToast('نزل قالب الحضور — عمودين: الاسم والرقم المميز', 'success');
+        }
+        // كشف الأعمدة بالمحتوى وبالعنوان: لو الأعمدة متبدلة (رقم قبل اسم) بيتقرا صح
+        function attDetectColumns(matrix) {
+            const rows = (matrix || []).map(r => (r || []).map(c => String(c == null ? '' : c).trim()));
+            const filled = rows.filter(r => r.some(c => c !== ''));
+            if (!filled.length) return null;
+            const numLike = v => /^[0-9\u0660-\u0669]{2,}$/.test(String(v).replace(/[\s\-]/g, ''));
+            const isNameHdr = c => /اسم|الاسم|name/i.test(c);
+            const isSidHdr = c => /رقم|كود|id|number|code|university|جامع|قومي/i.test(c);
+            let nameCol = -1, sidCol = -1, start = 0;
+            for (let i = 0; i < Math.min(3, filled.length); i++) {
+                const r = filled[i];
+                const hasN = r.some(isNameHdr), hasS = r.some(isSidHdr);
+                if (hasN && hasS) {
+                    r.forEach((c, ci) => { if (nameCol < 0 && isNameHdr(c)) nameCol = ci; if (sidCol < 0 && isSidHdr(c)) sidCol = ci; });
+                    start = i + 1;
+                    break;
+                }
+            }
+            const data = filled.slice(start);
+            if (!data.length) return null;
+            const maxCols = Math.max.apply(null, data.map(r => r.length).concat([0]));
+            if (nameCol < 0 || sidCol < 0) {
+                let bestSid = -1, bestSidScore = -1;
+                for (let c = 0; c < maxCols; c++) {
+                    let tot = 0, num = 0;
+                    data.slice(0, 40).forEach(r => { const v = r[c] || ''; if (!v) return; tot++; if (numLike(v)) num++; });
+                    const sc = tot ? num / tot : -1;
+                    if (tot > 0 && sc > bestSidScore) { bestSidScore = sc; bestSid = c; }
+                }
+                sidCol = (bestSidScore >= 0.6) ? bestSid : -1;
+                let bestName = -1, bestNameScore = -1;
+                for (let c = 0; c < maxCols; c++) {
+                    if (c === sidCol) continue;
+                    let tot = 0, nm = 0;
+                    data.slice(0, 40).forEach(r => { const v = r[c] || ''; if (!v) return; tot++; if (!numLike(v)) nm++; });
+                    const sc = tot ? nm / tot : -1;
+                    if (tot > 0 && sc > bestNameScore) { bestNameScore = sc; bestName = c; }
+                }
+                nameCol = bestName;
+            }
+            if (nameCol < 0 || sidCol < 0 || nameCol === sidCol) return null;
+            const out = data.map(r => ({ name: String(r[nameCol] || '').trim(), sid: String(r[sidCol] || '').trim() }))
+                .filter(x => x.name && x.sid);
+            return { rows: out, nameCol, sidCol };
+        }
+        function attImportPick() { const el = document.getElementById('att-import-file'); if (el) el.click(); }
+        async function attImportFile(input) {
+            const f = input && input.files && input.files[0];
+            if (!f) return;
+            if (typeof XLSX === 'undefined') { showToast('مكتبة الإكسيل مش متحملة — حدّث الصفحة', 'danger'); input.value = ''; return; }
+            const l = attState.openId ? attLecture(attState.openId) : null;
+            if (!l) { input.value = ''; return; }
+            try {
+                const buf = await f.arrayBuffer();
+                const wb = XLSX.read(buf, { type: 'array' });
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+                const det = attDetectColumns(matrix);
+                input.value = '';
+                if (!det || !det.rows.length) { showToast('مقدرتش ألاقي عمودين الاسم والرقم المميز في الملف ده', 'warning'); return; }
+                const have = {};
+                (attState.recs[l.id] || []).forEach(r => { have[attSidKey(r.sid)] = true; });
+                const add = det.rows.filter(r => !have[attSidKey(r.sid)]);
+                const dup = det.rows.length - add.length;
+                if (!add.length) { showToast('كل الأسماء اللي في الملف متسجلة بالفعل (' + dup + ' مكرر)', 'info'); return; }
+                const ok = await showConfirmModal({
+                    title: 'استيراد حضور',
+                    message: 'الملف فيه ' + det.rows.length + ' صف. هيتضاف ' + add.length + ' طالب' + (dup ? ('، و' + dup + ' موجودين بالفعل هيتخطوا') : '') + ' على محاضرة "' + (l.title || '') + '".',
+                    confirmLabel: 'ضيفهم', cancelLabel: 'إلغاء'
+                });
+                if (!ok) return;
+                let done = 0;
+                for (let i = 0; i < add.length; i += 400) {
+                    const b = writeBatch(fbDb);
+                    add.slice(i, i + 400).forEach(r => {
+                        b.set(doc(fbDb, ATT_R, attRecId(l.id, r.sid)), {
+                            doctorUid: window.__myUid, lectureId: l.id, name: r.name, sid: r.sid,
+                            token: 'import', createdAtMs: Date.now(), source: 'excel'
+                        });
+                    });
+                    await b.commit();
+                    done += Math.min(400, add.length - i);
+                }
+                showToast('اتضاف ' + done + ' طالب للمحاضرة', 'success');
+            } catch (e) { console.warn('import failed', e); showToast('تعذر قراءة الملف — جرب ملف Excel أو CSV', 'danger'); }
+        }
+
+        // الأزرار في الصفحة بتنادي الدوال دي من السكوب العام
+        Object.assign(window, {
+            attStart, attStop, attRender, attShowNewForm, attCreateLecture, attOpenLecture, attBack,
+            attDeleteLecture, attDeleteRecord, attOpenQr, attCloseQr, attSetQr, attSetDuration, attRotateToken,
+            attCopyLink, attDownloadQrImage, attExportLecture, attDownloadTemplate, attImportPick, attImportFile,
+            attStudentOpen, attStudentSubmit
+        });
+
+        // ---------- الطالب: تسجيل الحضور من الكود ----------
+        window.__attLink = (function () {
+            try {
+                const p = new URLSearchParams(location.search);
+                const a = p.get('att'), t = p.get('t');
+                if (a && /^[A-Za-z0-9_-]{1,120}$/.test(a)) return { id: a, t: String(t || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) };
+            } catch (e) {}
+            return null;
+        })();
+        function attStuBox(html) { const b = document.getElementById('att-stu-body'); if (b) { b.innerHTML = html; refreshIcons(); } }
+        function attStuErr(icon, title, msg, retry) {
+            attStuBox('<div class="text-center space-y-3 py-4">' +
+                '<div class="mx-auto w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="' + icon + '" class="w-7 h-7"></i></div>' +
+                '<h3 class="text-base font-extrabold text-slate-900">' + attEsc(title) + '</h3>' +
+                '<p class="text-xs text-slate-500 leading-relaxed">' + attEsc(msg) + '</p>' +
+                (retry ? '<button type="button" onclick="attStudentOpen(true)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-5 py-2.5 rounded-xl text-sm font-bold transition inline-flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-4 h-4"></i><span>جرب تاني</span></button>' : '') +
+                '<a href="' + location.pathname + '" class="block text-xs font-bold text-primary-700 hover:underline">بوابة الطالب</a>' +
+                '</div>');
+        }
+        async function attStudentOpen(force) {
+            const L = window.__attLink; if (!L) return false;
+            if (isDoctorLoggedIn && !force) return false;
+            switchTab('attend');
+            attStuBox('<div class="text-center py-8 space-y-3"><div class="mx-auto w-10 h-10 rounded-full border-2 border-primary-500/30 border-t-primary-400 animate-spin"></div><p class="text-xs text-slate-500 font-bold">بنجهز المحاضرة…</p></div>');
+            try { if (typeof window.fbEnsureAnon === 'function') { try { await window.fbEnsureAnon(); } catch (e) {} } } catch (e) {}
+            let snap = null;
+            try { snap = await getDoc(doc(fbDb, ATT_L, L.id)); }
+            catch (e) { console.warn('att link read', e); attStuErr('wifi-off', 'مش قادر أوصل للبيانات', 'اتأكد من النت وجرب تاني.', true); return true; }
+            if (!snap.exists()) { attStuErr('search-x', 'الكود مش معروف', 'الكود ده مش بتاع محاضرة موجودة. خد كود جديد من الدكتور.', false); return true; }
+            const lec = snap.data() || {};
+            if (!L.t || lec.qrToken !== L.t) { attStuErr('qr-code', 'الكود ده قديم', 'الدكتور غيّر كود المحاضرة. امسح الكود الجديد اللي على الشاشة.', false); return true; }
+            if (!lec.qrOn) { attStuErr('lock', 'الكود مقفول', 'الدكتور قفل تسجيل الحضور دلوقتي. جرب تاني لما يفتحه.', true); return true; }
+            if (lec.qrUntilMs && Date.now() >= lec.qrUntilMs) { attStuErr('timer-off', 'انتهت مدة الكود', 'مدة تسجيل الحضور خلصت. اطلب من الدكتور يعرض الكود تاني.', true); return true; }
+            let docName = '';
+            try { const ds = await getDoc(doc(fbDb, 'publicDoctors', lec.doctorUid)); if (ds.exists()) docName = ds.data().name || ''; } catch (e) {}
+            attState.stu = { id: L.id, t: L.t, lec, docName };
+            attStuBox('<div class="space-y-4">' +
+                '<div class="rounded-2xl border border-primary-200 bg-primary-50 p-4 text-center space-y-1">' +
+                '<div class="text-[0.6875rem] font-bold text-primary-700">' + (docName ? attEsc(docName) : 'محاضرة') + '</div>' +
+                '<div class="text-lg font-extrabold text-slate-900">' + attEsc(lec.title || 'محاضرة') + '</div></div>' +
+                '<div><label class="block text-xs font-bold text-slate-700 mb-1">اسمك</label>' +
+                '<input type="text" id="att-stu-name" autocomplete="name" placeholder="اكتب اسمك بالكامل" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-primary-500 outline-none"></div>' +
+                '<div><label class="block text-xs font-bold text-slate-700 mb-1">الرقم المميز (الجامعي أو القومي)</label>' +
+                '<input type="text" id="att-stu-sid" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="اكتب رقمك" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-primary-500 outline-none"></div>' +
+                '<button type="button" id="att-stu-btn" onclick="attStudentSubmit()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-5 py-3 rounded-xl text-sm shadow transition flex items-center justify-center gap-2"><i data-lucide="user-check" class="w-4 h-4"></i><span>تسجيل حضور المحاضرة</span></button>' +
+                '<p class="text-[0.6875rem] text-slate-500 text-center leading-relaxed">اسمك ورقمك المميز بس هما اللي الدكتور هيشوفهم، وبيتسجلوا في المحاضرة دي لوحدها.</p>' +
+                '</div>');
+            try { document.getElementById('att-stu-name').focus(); } catch (e) {}
+            return true;
+        }
+        async function attStudentSubmit() {
+            const st = attState.stu; if (!st) return;
+            const nameEl = document.getElementById('att-stu-name'), sidEl = document.getElementById('att-stu-sid');
+            const name = String(nameEl.value || '').trim().replace(/\s+/g, ' ');
+            const sid = String(sidEl.value || '').trim();
+            if (name.length < 3) { showToast('اكتب اسمك بالكامل', 'warning'); nameEl.focus(); return; }
+            if (!/^[0-9\u0660-\u0669A-Za-z]{3,}$/.test(sid.replace(/[\s\-]/g, ''))) { showToast('اكتب رقمك المميز صح (أرقام أو حروف إنجليزي)', 'warning'); sidEl.focus(); return; }
+            const btn = document.getElementById('att-stu-btn');
+            btn.disabled = true; btn.innerHTML = '<span class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></span><span>بيسجل…</span>';
+            try {
+                await setDoc(doc(fbDb, ATT_R, attRecId(st.id, sid)), {
+                    doctorUid: st.lec.doctorUid, lectureId: st.id, name, sid,
+                    token: st.t, createdAtMs: Date.now()
+                });
+                attStuBox('<div class="text-center space-y-3 py-3">' +
+                    '<div class="mx-auto w-16 h-16 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-9 h-9"></i></div>' +
+                    '<h3 class="text-lg font-extrabold text-slate-900">تم تسجيل حضورك</h3>' +
+                    '<p class="text-xs text-slate-500 font-bold">' + attEsc(name) + ' • <span dir="ltr">' + attEsc(sid) + '</span></p>' +
+                    '<p class="text-xs text-slate-500 leading-relaxed">' + attEsc(st.lec.title || 'المحاضرة') + ' — اسمك ظهر عند الدكتور على طول.</p></div>');
+            } catch (e) {
+                console.warn('att submit', e);
+                // نعرف السبب: هل الكود اتقفل/اتغير، ولا الطالب مسجل بالفعل؟
+                let again = null;
+                try { again = await getDoc(doc(fbDb, ATT_L, st.id)); } catch (x) {}
+                const l2 = again && again.exists() ? again.data() : null;
+                btn.disabled = false; btn.innerHTML = '<i data-lucide="user-check" class="w-4 h-4"></i><span>تسجيل حضور المحاضرة</span>'; refreshIcons();
+                if (l2 && (!l2.qrOn || (l2.qrUntilMs && Date.now() >= l2.qrUntilMs))) { showToast('تسجيل الحضور قفل — كلم الدكتور', 'danger'); return; }
+                if (l2 && l2.qrToken !== st.t) { showToast('الكود ده قديم — امسح الكود الجديد', 'danger'); return; }
+                showToast('الرقم المميز ده مسجل بالفعل في المحاضرة دي', 'warning');
+            }
+        }
+
+        // لو الصفحة اتفتحت من كود محاضرة: نوديه على شاشة تسجيل الحضور
+        (function attBoot() {
+            if (!window.__attLink) return;
+            setTimeout(() => { attStudentOpen(); }, 0);
+        })();
 
     </script>
 </body>
