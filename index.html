@@ -19826,7 +19826,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             attCopyLink, attDownloadQrImage, attExportLecture, attDownloadTemplate, attImportPick, attImportFile,
             attStudentOpen, attStudentSubmit,
             attSub, attPollSave, attPollToggle, attPollEditOn, attPollCancelEdit, attPollNew, attPollExport, attPollVote,
-            attPickDraw, attPickAward, attPickDelete, attReportExport, attReportPrint
+            attPickDraw, attPickAward, attPickDelete, attPickZero, attPickCustom, attPickSetPts, attPickManual, attPickFilter, attPickClear, attReportExport, attReportPrint
         });
 
         // ---------- الطالب: تسجيل الحضور من الكود ----------
@@ -19927,6 +19927,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         attState.picks = attState.picks || {};
         attState.tab = attState.tab || 'att';
         attState.pick = attState.pick || null;
+        attState.pickSearch = attState.pickSearch || '';
         attState.pollEdit = false;
 
         function attPoll(lid) { return (attState.polls || {})[lid] || null; }
@@ -19965,10 +19966,6 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         function attSub(tab) {
             attState.tab = tab;
             if (tab !== 'poll') attState.pollEdit = false;
-            if (tab === 'pick' && !attState.pick && attState.openId && attLecture(attState.openId)) {
-                const pool = attPickPool(attLecture(attState.openId));
-                if (pool.fresh.length || pool.all.length) { attPickDraw(); return; }
-            }
             attRender();
         }
 
@@ -20192,6 +20189,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 });
                 attState.pick = null; attState.pickPts = 0; attState.pickCustom = false;
                 showToast(points === 0 ? 'اتسجل صفر للطالب' : ('اتسجل ' + (points > 0 ? '+' : '') + points + ' للطالب'), 'success');
+                attRender();
             } catch (e) { console.warn('pick award', e); showToast('تعذر تسجيل النتيجة', 'danger'); }
         }
         async function attPickDelete(id) {
@@ -20200,6 +20198,37 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             try { await deleteDoc(doc(fbDb, ATT_K, id)); showToast('اتمسحت النتيجة', 'info'); }
             catch (e) { console.warn(e); showToast('تعذر المسح', 'danger'); }
         }
+        // اختيار يدوي: الدكتور يختار طالب من الحاضرين بنفسه
+        function attPickManualList(l) {
+            const recs = attState.recs[l.id] || [];
+            const q = String(attState.pickSearch || '').trim().toLowerCase();
+            const picked = {};
+            attPicksOf(l.id).forEach(p => { picked[attSidKey(p.sid)] = true; });
+            if (!recs.length) return '<p class="text-[0.6875rem] text-slate-500 text-center py-4">مفيش طلاب مسجلين حضور في المحاضرة دي لسه.</p>';
+            const rows = recs.filter(r => !q || String(r.name || '').toLowerCase().indexOf(q) >= 0 || String(r.sid || '').toLowerCase().indexOf(q) >= 0);
+            if (!rows.length) return '<p class="text-[0.6875rem] text-slate-500 text-center py-4">مفيش طالب بالاسم أو الرقم ده.</p>';
+            return rows.map(r => '<button type="button" onclick="attPickManual(\'' + r.id + '\')" class="w-full text-right flex items-center gap-3 px-3 py-2.5 hover:bg-primary-50/60 transition border-b border-slate-100 last:border-0">' +
+                '<span class="min-w-0 flex-1 block"><span class="block text-sm font-bold text-slate-900 truncate">' + attEsc(r.name || '—') + '</span><span class="block text-[0.6875rem] text-slate-500" dir="ltr">' + attEsc(r.sid || '') + '</span></span>' +
+                (picked[attSidKey(r.sid)] ? '<span class="text-[0.6875rem] font-bold text-amber-700 shrink-0">اتسجل قبل كده</span>' : '') +
+                '<span class="text-[0.6875rem] font-extrabold text-primary-700 shrink-0">اختيار</span>' +
+                '</button>').join('');
+        }
+        function attPickFilter(el) {
+            attState.pickSearch = el.value || '';
+            const box = document.getElementById('att-pick-list');
+            const l = attState.openId ? attLecture(attState.openId) : null;
+            if (box && l) box.innerHTML = attPickManualList(l);
+        }
+        function attPickManual(recordId) {
+            const l = attState.openId ? attLecture(attState.openId) : null; if (!l) return;
+            const r = (attState.recs[l.id] || []).filter(x => x.id === recordId)[0];
+            if (!r) return;
+            attState.pick = { name: r.name || '', sid: r.sid || '', recordId: r.id, at: Date.now(), manual: true };
+            attState.pickSearch = '';
+            attRender();
+        }
+        function attPickClear() { attState.pick = null; attState.pickSearch = ''; attRender(); }
+
         function attPickPanel(l) {
             const picks = attPicksOf(l.id).slice().sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
             const cur = attState.pick;
@@ -20211,7 +20240,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 '</div>';
             const stage = cur
                 ? setRow + '<div class="rounded-2xl border-2 border-primary-500/40 bg-primary-50 p-5 text-center space-y-1">' +
-                  '<div class="text-[0.6875rem] font-bold text-primary-700">الطالب المختار</div>' +
+                  '<div class="text-[0.6875rem] font-bold text-primary-700">' + (cur.manual ? 'الطالب اللي اخترته' : 'الطالب المختار') + '</div>' +
                   '<div class="text-2xl font-extrabold text-slate-900 break-words">' + attEsc(cur.name || '—') + '</div>' +
                   '<div class="text-xs font-bold text-slate-600" dir="ltr">' + attEsc(cur.sid || '') + '</div>' +
                   (cur.reused ? '<div class="text-[0.6875rem] text-amber-700 font-bold mt-1">كل الطلاب اتسحبوا قبل كده</div>' : '') +
@@ -20227,13 +20256,22 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                   '<button type="button" onclick="attPickZero()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-base font-extrabold px-2 py-5 rounded-xl transition flex flex-col items-center justify-center gap-1"><i data-lucide="minus" class="w-5 h-5"></i><span>صفر</span></button>' +
                   '<button type="button" onclick="attPickAward(\'minus\')" class="bg-rose-500 hover:bg-rose-600 text-white text-base font-extrabold px-2 py-5 rounded-xl shadow transition flex flex-col items-center justify-center gap-1"><i data-lucide="minus-circle" class="w-5 h-5"></i><span>خصم</span></button>' +
                   '</div>' +
-                  '<p class="text-[0.6875rem] text-slate-500 text-center">صفر مش بيتسجل — كأن السحب ما حصلش.</p>' +
+                  '<p class="text-[0.6875rem] text-slate-500 text-center">صفر مش بيتسجل — مفيش نقاط بتتحفظ.</p>' +
                   '</div>' +
-                  '<button type="button" onclick="attPickDraw()" class="w-full bg-primary-600 hover:bg-primary-700 text-white text-base font-extrabold px-4 py-4 rounded-xl shadow transition flex items-center justify-center gap-2"><i data-lucide="shuffle" class="w-5 h-5"></i><span>اسحب طالب تاني</span></button>'
+                  '<button type="button" onclick="attPickDraw()" class="w-full bg-primary-600 hover:bg-primary-700 text-white text-base font-extrabold px-4 py-4 rounded-xl shadow transition flex items-center justify-center gap-2"><i data-lucide="shuffle" class="w-5 h-5"></i><span>' + (cur.manual ? 'اسحب طالب عشوائي' : 'اسحب طالب تاني') + '</span></button>' +
+                  '<button type="button" onclick="attPickClear()" class="w-full text-center text-xs font-bold text-slate-600 hover:text-slate-900 py-1 transition">أو اختار طالب بنفسك</button>'
                 : setRow + '<div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-3">' +
                   '<div class="mx-auto w-12 h-12 rounded-2xl bg-primary-50 text-primary-700 flex items-center justify-center"><i data-lucide="shuffle" class="w-6 h-6"></i></div>' +
-                  '<p class="text-xs text-slate-500 leading-relaxed">اضغط "اختر طالب" وهيسحب اسم على طول.</p>' +
-                  '<button type="button" onclick="attPickDraw()" class="bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow transition inline-flex items-center gap-2"><i data-lucide="shuffle" class="w-4 h-4"></i><span>اختر طالب</span></button>' +
+                  '<p class="text-xs text-slate-500 leading-relaxed">اضغط "اسحب طالب عشوائي" وهيسحب اسم على طول، أو اختار طالب بنفسك من تحت.</p>' +
+                  '<button type="button" onclick="attPickDraw()" class="w-full sm:w-auto bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold px-5 py-3 rounded-xl shadow transition inline-flex items-center justify-center gap-2"><i data-lucide="shuffle" class="w-4 h-4"></i><span>اسحب طالب عشوائي</span></button>' +
+                  '</div>' +
+                  '<div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">' +
+                  '<div class="flex items-center justify-between gap-2">' +
+                  '<div class="text-xs font-extrabold text-slate-900">اختيار طالب بنفسك</div>' +
+                  '<span class="text-[0.6875rem] font-bold text-slate-500">من الحاضرين في المحاضرة دي</span>' +
+                  '</div>' +
+                  '<input type="text" id="att-pick-search" oninput="attPickFilter(this)" placeholder="ابحث بالاسم أو الرقم المميز" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:ring-2 focus:ring-primary-500 outline-none">' +
+                  '<div id="att-pick-list" class="max-h-64 overflow-auto rounded-xl border border-slate-100">' + attPickManualList(l) + '</div>' +
                   '</div>';
             const list = picks.length
                 ? '<details class="rounded-xl border border-slate-200 bg-white overflow-hidden"><summary class="px-4 py-3 cursor-pointer flex items-center justify-between gap-2"><span class="text-xs font-extrabold text-slate-900">سجل الاختيارات (' + picks.length + ')</span>' +
