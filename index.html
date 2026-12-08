@@ -222,7 +222,22 @@
 .tgl.tgl-red:checked{background:#f43f5e!important}
 .tgl:focus-visible{box-shadow:0 0 0 2px rgba(99,102,241,.6)}
 </style>
-<style>#doc-extra-details[open] #doc-extra-arrow{transform:rotate(180deg)}#doc-extra-details>summary::-webkit-details-marker{display:none}</style>
+<style>
+        /* v28.65: هيدر القسم المفتوح بنفس لون hover التبويبات اللي فوق */
+        html body #doc-files-details[open] > summary,
+        html body #doc-basic-details[open] > summary,
+        html body #doc-period-details[open] > summary,
+        html body #doc-options-details[open] > summary {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(139, 92, 246, 0.22));
+            border: 1px solid rgba(129, 140, 248, 0.35);
+            box-shadow: 0 0 14px rgba(99, 102, 241, 0.30);
+            color: #ffffff;
+            border-radius: 0.9rem;
+            margin: -0.5rem -0.5rem 0.25rem;
+            padding: 0.5rem;
+        }
+    </style>
+    <style>#doc-extra-details[open] #doc-extra-arrow{transform:rotate(180deg)}#doc-extra-details>summary::-webkit-details-marker{display:none}</style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
@@ -838,12 +853,56 @@
                                 <p class="text-[0.6875rem] text-slate-500">البيانات والوقت والخيارات</p>
                             </div>
                         </div>
-                        <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1">
-                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                            <span>رفع PDF</span>
-                            <input type="file" accept=".pdf,application/pdf,.txt,text/plain" class="hidden" onchange="handleBookUpload(event)">
-                        </label>
+
                     </div>
+
+                    <!-- ملفات الامتحان (مطوية زي إعدادات متقدمة) -->
+                    <details id="doc-files-details" class="rounded-2xl border border-slate-200 p-4 group">
+                        <summary class="cursor-pointer select-none"><span class="text-sm font-extrabold text-slate-800 flex items-center gap-2">ملفات الامتحان (المادة العلمية / بنك الأسئلة المقالي / بنك الأسئلة الاختياري)</span></summary>
+                        <div class="mt-3 space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg transition flex items-center justify-center gap-1 text-center leading-tight">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>PDF المادة العلمية</span>
+                                    <input type="file" accept=".pdf,application/pdf,.txt,text/plain" class="hidden" onchange="handleBookUpload(event)">
+                                </label>
+                                <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg transition flex items-center justify-center gap-1 text-center leading-tight">
+                                    <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>PDF بنك الأسئلة المقالي</span>
+                                    <input type="file" accept=".pdf,application/pdf" class="hidden" onchange="handleBankUpload(event, 'essay')">
+                                </label>
+                                <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg transition flex items-center justify-center gap-1 text-center leading-tight">
+                                    <i data-lucide="list-checks" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>PDF بنك الأسئلة الاختياري</span>
+                                    <input type="file" accept=".pdf,application/pdf" class="hidden" onchange="handleBankUpload(event, 'mcq')">
+                                </label>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">المرجع العلمي (كتابة)</label>
+                                <textarea id="doc-book-content" rows="10" oninput="syncCurrentExamFields()" class="w-full rounded-xl border border-slate-300 p-3.5 text-xs sm:text-sm leading-relaxed focus:ring-2 focus:ring-primary-500 outline-none bg-slate-50/60" placeholder="اكتب أو الصق فقرات من الكتاب الدراسي هنا لتوليد أسئلة وتصحيح إجابات الطلاب..."></textarea>
+                            </div>
+                            <div class="space-y-3">
+                            <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2 flex-wrap"><span class="text-xs font-extrabold text-slate-800">بنك الاختيار من متعدد</span><span id="bank-mcq-count" class="text-[0.6875rem] font-bold text-slate-500">مفيش بنك لسه</span></div>
+                                <p class="text-[0.6875rem] text-slate-500 leading-relaxed">الإجابة الصحيحة بتتقرا لو معلّمة في الملف (علامة * أو ✓ جنب الخيار، أو سطر &quot;الإجابة: ب&quot;). لو مش معلّمة بتفضل من غير تحديد وانت تحددها هنا.</p>
+                                <div id="bank-mcq-set" class="hidden flex flex-wrap items-center gap-x-3 gap-y-2 pt-2 border-t border-slate-100">
+                                    <label class="text-[0.6875rem] font-bold text-slate-600 flex items-center gap-1.5">عدد الأسئلة لكل طالب <input id="bank-mcq-n" type="number" min="1" onchange="setBankDraw('mcq', 'n', this.value)" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-center outline-none"></label>
+                                    <label class="text-[0.6875rem] font-bold text-slate-600 flex items-center gap-1.5">درجة السؤال <input id="bank-mcq-score" type="number" min="0.5" step="0.5" onchange="setBankDraw('mcq', 'score', this.value)" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-center outline-none"></label>
+                                    <button type="button" onclick="clearBank('mcq')" class="text-rose-600 hover:bg-rose-50 text-[0.6875rem] font-bold px-2 py-1.5 rounded-lg">مسح البنك</button>
+                                </div>
+                            </div>
+                            <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2 flex-wrap"><span class="text-xs font-extrabold text-slate-800">بنك الأسئلة المقالية</span><span id="bank-essay-count" class="text-[0.6875rem] font-bold text-slate-500">مفيش بنك لسه</span></div>
+                                <p class="text-[0.6875rem] text-slate-500 leading-relaxed">لو الملف فيه سطر &quot;الإجابة: ...&quot; تحت السؤال بيتاخد كنموذج إجابة. غير كده انت تكتبه بنفسك تحت كل سؤال.</p>
+                                <div id="bank-essay-set" class="hidden flex flex-wrap items-center gap-x-3 gap-y-2 pt-2 border-t border-slate-100">
+                                    <label class="text-[0.6875rem] font-bold text-slate-600 flex items-center gap-1.5">عدد الأسئلة لكل طالب <input id="bank-essay-n" type="number" min="1" onchange="setBankDraw('essay', 'n', this.value)" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-center outline-none"></label>
+                                    <label class="text-[0.6875rem] font-bold text-slate-600 flex items-center gap-1.5">درجة السؤال <input id="bank-essay-score" type="number" min="0.5" step="0.5" onchange="setBankDraw('essay', 'score', this.value)" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-center outline-none"></label>
+                                    <button type="button" onclick="clearBank('essay')" class="text-rose-600 hover:bg-rose-50 text-[0.6875rem] font-bold px-2 py-1.5 rounded-lg">مسح البنك</button>
+                                </div>
+                            </div>
+                            </div>
+                        </div>
+                    </details>
 
                     <details id="doc-extra-details" class="rounded-2xl border-2 border-amber-400/70 bg-amber-500/10 p-4">
                         <summary class="cursor-pointer text-sm font-extrabold text-amber-500 select-none flex items-center gap-2" style="list-style:none"><span class="flex-1">لو عايز تضيف بيانات إضافية من الطالب غير الاسم والـ ID دوس هنا</span><svg id="doc-extra-arrow" class="w-5 h-5 shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></summary>
@@ -885,8 +944,9 @@
                     </details>
 
                     <!-- ١) المعلومات الأساسية -->
-                    <section class="rounded-2xl border border-slate-200 p-4 space-y-3">
-                        <h4 class="text-sm font-extrabold text-primary-900 flex items-center gap-2"><span class="bg-primary-100 text-primary-700 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">١</span> المعلومات الأساسية</h4>
+                    <details id="doc-basic-details" class="rounded-2xl border border-slate-200 p-4 group">
+                        <summary class="cursor-pointer select-none"><span class="text-sm font-extrabold text-primary-900 flex items-center gap-2"><span class="bg-primary-100 text-primary-700 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">١</span> المعلومات الأساسية</span></summary>
+                        <div class="space-y-3 mt-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">اسم المقرر الدراسي</label>
                             <input type="text" id="doc-course-name" oninput="syncCurrentExamFields()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none">
@@ -895,11 +955,13 @@
                             <label class="block text-xs font-bold text-slate-700 mb-1">عنوان الامتحان (يظهر للطلاب عند الاختيار)</label>
                             <input type="text" id="doc-exam-title" oninput="syncCurrentExamFields(); renderDoctorExamPills();" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none">
                         </div>
-                    </section>
+                    </div>
+                    </details>
 
                     <!-- ٢) الفترة والمدة -->
-                    <section class="rounded-2xl border border-slate-200 p-4 space-y-3">
-                        <h4 class="text-sm font-extrabold text-primary-900 flex items-center gap-2"><span class="bg-primary-100 text-primary-700 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">٢</span> الفترة والمدة</h4>
+                    <details id="doc-period-details" class="rounded-2xl border border-slate-200 p-4 group">
+                        <summary class="cursor-pointer select-none"><span class="text-sm font-extrabold text-primary-900 flex items-center gap-2"><span class="bg-primary-100 text-primary-700 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">٢</span> الفترة والمدة</span></summary>
+                        <div class="space-y-3 mt-3">
                         <div>
                             <div class="text-xs font-extrabold text-slate-800 mb-0.5">فترة الاختبار (وقت الدخول)</div>
                             <p class="text-[0.6875rem] text-slate-500 mb-2">الطالب يقدر يدخل الامتحان جوه الفترة دي بس. سيبها فاضية لو الامتحان مفتوح دايماً.</p>
@@ -916,11 +978,17 @@
                             <input type="number" min="0" id="doc-duration" oninput="syncCurrentExamFields()" placeholder="مثال: 30" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none">
                         </div>
                         <div id="autosend-info"></div>
-                    </section>
+                    </div>
+                    </details>
 
                     <!-- ٣) الخيارات -->
-                    <section class="rounded-2xl border border-slate-200 p-4 space-y-3">
-                        <h4 class="text-sm font-extrabold text-primary-900 flex items-center gap-2"><span class="bg-primary-100 text-primary-700 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">٣</span> خيارات الامتحان</h4>
+                    <details id="doc-options-details" class="rounded-2xl border border-slate-200 p-4 group">
+                        <summary class="cursor-pointer select-none"><span class="text-sm font-extrabold text-primary-900 flex items-center gap-2"><span class="bg-primary-100 text-primary-700 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">٣</span> خيارات الامتحان</span></summary>
+                        <div class="space-y-3 mt-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">كود الدخول (اتركه فارغاً بدون كود)</label>
+                            <input type="text" id="doc-access-code" oninput="syncCurrentExamFields()" placeholder="اكتب الكود (أو سيبه فاضي)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none">
+                        </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">تعليمات للطالب (تظهر قبل البدء وأثناء الامتحان)</label>
                             <textarea id="doc-instructions" rows="2" oninput="syncCurrentExamFields()" placeholder="مثال: ممنوع فتح أي تبويب آخر." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none"></textarea>
@@ -930,24 +998,11 @@
                             <label class="flex items-start gap-2 text-xs font-bold text-slate-700 cursor-pointer min-w-0 w-full"><input type="checkbox" id="doc-shuffle-o" onchange="syncCurrentExamFields()" class="accent-indigo-500 w-4 h-4 shrink-0 mt-0.5"><span class="min-w-0 flex-1 leading-relaxed">ترتيب خيارات الاختيار من متعدد عشوائي</span></label>
                             <label class="flex items-start gap-2 text-xs font-bold text-slate-700 cursor-pointer min-w-0 w-full"><input type="checkbox" id="doc-show-score" onchange="syncCurrentExamFields()" class="accent-indigo-500 w-4 h-4 shrink-0 mt-0.5"><span class="min-w-0 flex-1 leading-relaxed">إظهار الدرجة للطالب بعد التسليم</span></label>
                             <label class="flex items-start gap-2 text-xs font-bold text-slate-700 cursor-pointer min-w-0 w-full"><input type="checkbox" id="doc-qr-only" onchange="syncCurrentExamFields()" class="accent-indigo-500 w-4 h-4 shrink-0 mt-0.5"><span class="min-w-0 flex-1 leading-relaxed">امتحان بالـ QR فقط (مش بيظهر في قايمة الطلاب، بيدخلوا بالـ QR بس)</span></label>
-                            <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">مراجعة الإجابات للطالب بعد التسليم (اختيار واحد)</label><select id="doc-review-mode" onchange="syncCurrentExamFields()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold"><option value="none">مفيش مراجعة (الافتراضي)</option><option value="marks">علّم كل سؤال صح / غلط بس</option><option value="answers">اعرض الإجابات الصحيحة</option></select></div>
+                            <div id="doc-review-wrap" class="sm:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">مراجعة الإجابات للطالب بعد التسليم (اختيار واحد)</label><select id="doc-review-mode" onchange="syncCurrentExamFields()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold"><option value="none">مفيش مراجعة (الافتراضي)</option><option value="marks">علّم كل سؤال صح / غلط بس</option><option value="answers">اعرض الإجابات الصحيحة</option></select></div>
                         </div>
-                    </section>
-
-                    <!-- إعدادات متقدمة (مطوية) -->
-                    <details id="doc-advanced" class="rounded-2xl border border-slate-200 p-4 group">
-                        <summary class="cursor-pointer text-sm font-extrabold text-slate-800 select-none">إعدادات متقدمة (كود الدخول والمرجع العلمي)</summary>
-                        <div class="space-y-3 mt-3">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">كود دخول الامتحان (اتركه فارغاً بدون كود)</label>
-                                <input type="text" id="doc-access-code" oninput="syncCurrentExamFields()" placeholder="اكتب الكود (أو سيبه فاضي)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">نص الكتاب الدراسي / المرجع العلمي (يُستخدم لتوليد الأسئلة وللتصحيح)</label>
-                                <textarea id="doc-book-content" rows="10" oninput="syncCurrentExamFields()" class="w-full rounded-xl border border-slate-300 p-3.5 text-xs sm:text-sm leading-relaxed focus:ring-2 focus:ring-primary-500 outline-none bg-slate-50/60" placeholder="اكتب أو الصق فقرات من الكتاب الدراسي هنا لتوليد أسئلة وتصحيح إجابات الطلاب..."></textarea>
-                            </div>
-                        </div>
+                    </div>
                     </details>
+
                 </div>
 
                 <!-- بنك أسئلة الامتحان وتوليد الأسئلة التلقائي (7 أعمدة) -->
@@ -986,57 +1041,30 @@
                             </div>
                         </div>
 
-                        <div id="bank-panel" class="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-3 sm:p-4 space-y-3">
-                            <div><h4 class="font-bold text-slate-900 text-xs sm:text-sm">بنك الأسئلة من ملف PDF</h4><p class="text-[0.6875rem] text-slate-500 leading-relaxed">ارفع ملف أسئلة (مش ملف المادة). الموقع بيقراه ويفهم الأسئلة. كل نوع في بنك لوحده ومش بيتخلطوا. كل طالب بياخد عدد عشوائي من كل بنك.</p></div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5">
-                                <div class="flex items-center justify-between gap-2 flex-wrap"><span class="text-xs font-extrabold text-slate-800">بنك الاختيار من متعدد</span><span id="bank-mcq-count" class="text-[0.6875rem] font-bold text-slate-500">مفيش بنك لسه</span></div>
-                                <p class="text-[0.6875rem] text-slate-500 leading-relaxed">الإجابة الصحيحة بتتقرا لو معلّمة في الملف (علامة * أو ✓ جنب الخيار، أو سطر "الإجابة: ب"). لو مش معلّمة بتفضل من غير تحديد وانت تحددها هنا.</p>
-                                <input type="file" id="bank-mcq-file" accept=".pdf,application/pdf" class="hidden" onchange="handleBankUpload(event, 'mcq')">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <button type="button" onclick="document.getElementById('bank-mcq-file').click()" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-200 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5"><i data-lucide="file-up" class="w-3.5 h-3.5"></i><span>رفع بنك اختيار من متعدد</span></button>
-                                    <button type="button" onclick="clearBank('mcq')" class="text-rose-600 hover:bg-rose-50 text-[0.6875rem] font-bold px-2 py-1.5 rounded-lg">مسح البنك</button>
-                                </div>
-                                <div id="bank-mcq-set" class="hidden flex flex-wrap items-center gap-x-3 gap-y-2 pt-2 border-t border-slate-100">
-                                    <label class="text-[0.6875rem] font-bold text-slate-600 flex items-center gap-1.5">عدد الأسئلة لكل طالب <input id="bank-mcq-n" type="number" min="1" onchange="setBankDraw('mcq', 'n', this.value)" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-center outline-none"></label>
-                                    <label class="text-[0.6875rem] font-bold text-slate-600 flex items-center gap-1.5">درجة السؤال <input id="bank-mcq-score" type="number" min="0.5" step="0.5" onchange="setBankDraw('mcq', 'score', this.value)" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-center outline-none"></label>
-                                </div>
-                            </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5">
-                                <div class="flex items-center justify-between gap-2 flex-wrap"><span class="text-xs font-extrabold text-slate-800">بنك الأسئلة المقالية</span><span id="bank-essay-count" class="text-[0.6875rem] font-bold text-slate-500">مفيش بنك لسه</span></div>
-                                <p class="text-[0.6875rem] text-slate-500 leading-relaxed">لو الملف فيه سطر "الإجابة: ..." تحت السؤال بيتاخد كنموذج إجابة. غير كده انت تكتبه بنفسك تحت كل سؤال.</p>
-                                <input type="file" id="bank-essay-file" accept=".pdf,application/pdf" class="hidden" onchange="handleBankUpload(event, 'essay')">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <button type="button" onclick="document.getElementById('bank-essay-file').click()" class="bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-200 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5"><i data-lucide="file-up" class="w-3.5 h-3.5"></i><span>رفع بنك مقالي</span></button>
-                                    <button type="button" onclick="clearBank('essay')" class="text-rose-600 hover:bg-rose-50 text-[0.6875rem] font-bold px-2 py-1.5 rounded-lg">مسح البنك</button>
-                                </div>
-                                <div id="bank-essay-set" class="hidden flex flex-wrap items-center gap-x-3 gap-y-2 pt-2 border-t border-slate-100">
-                                    <label class="text-[0.6875rem] font-bold text-slate-600 flex items-center gap-1.5">عدد الأسئلة لكل طالب <input id="bank-essay-n" type="number" min="1" onchange="setBankDraw('essay', 'n', this.value)" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-center outline-none"></label>
-                                    <label class="text-[0.6875rem] font-bold text-slate-600 flex items-center gap-1.5">درجة السؤال <input id="bank-essay-score" type="number" min="0.5" step="0.5" onchange="setBankDraw('essay', 'score', this.value)" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-center outline-none"></label>
-                                </div>
-                            </div>
-                            </div>
-                        </div>
-                        <div id="doctor-questions-list" class="space-y-4 max-h-[32.5rem] overflow-y-auto custom-scroll pl-1"></div>
+                                                <div id="doctor-questions-list" class="space-y-4 max-h-[32.5rem] overflow-y-auto custom-scroll pl-1"></div>
                     </div>
 
-                    <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                        <button type="button" onclick="publishExamToStudents()" class="bg-primary-600 hover:bg-primary-700 text-white font-bold px-6 py-3 rounded-xl text-sm shadow-md shadow-primary-600/20 transition flex items-center gap-2">
-                            <span>اعتماد الامتحان وعرضه للطلاب</span>
-                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                        </button>
-                        <button type="button" onclick="publishAndExportQr()" id="btn-publish-qr" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl text-sm shadow-md shadow-emerald-600/20 transition flex items-center gap-2">
-                            <span>اعتماد الامتحان وعرضه للطلاب + تصديره صورة</span>
-                            <i data-lucide="qr-code" class="w-4 h-4"></i>
-                        </button>
-                        <button type="button" onclick="exportQrOnly()" id="btn-qr-only" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-5 py-3 rounded-xl text-sm transition flex items-center gap-2">
-                            <i data-lucide="qr-code" class="w-4 h-4"></i>
-                            <span>تصدير صورة QR فقط</span>
-                        </button>
-                    </div>
+                    
                 </div>
             </div>
-        </section>
+                    <!-- v28.65: شريط الاعتماد ثابت تحت الشاشة — ظاهر دايماً وانت شغال في الفورم -->
+            <div id="exam-action-bar" class="sticky bottom-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-white border-t border-slate-200 rounded-t-2xl shadow-[0_-10px_30px_rgba(2,6,15,.55)] flex flex-wrap items-center gap-2 sm:justify-between">
+                <button type="button" onclick="publishExamToStudents()" class="w-full sm:w-auto bg-primary-600 hover:bg-primary-700 text-white font-bold px-6 py-3 rounded-xl text-sm shadow-lg shadow-primary-600/40 ring-1 ring-primary-400/40 transition flex items-center justify-center gap-2">
+                    <span>اعتماد الامتحان وعرضه للطلاب</span>
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                </button>
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <button type="button" onclick="publishAndExportQr()" id="btn-publish-qr" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl text-[0.6875rem] sm:text-sm leading-tight shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                        <span>اعتماد الامتحان وعرضه للطلاب + تصديره صورة</span>
+                        <i data-lucide="qr-code" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="exportQrOnly()" id="btn-qr-only" class="flex-1 sm:flex-none bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl text-[0.6875rem] sm:text-sm leading-tight transition flex items-center justify-center gap-2">
+                        <i data-lucide="qr-code" class="w-4 h-4"></i>
+                        <span>تصدير صورة QR فقط</span>
+                    </button>
+                </div>
+            </div>
+</section>
 
         <!-- ==========================================
              3. النتائج وتصدير شيت الإكسيل المتكامل
@@ -1754,6 +1782,7 @@
             if (_w) _w.classList.toggle('hidden', !exam);
             if (_e) _e.classList.toggle('hidden', !!exam);
             if (_da) _da.style.display = exam ? '' : 'none';
+            var _bar = document.getElementById('exam-action-bar'); if (_bar) _bar.classList.toggle('hidden', !exam || !isDoctorLoggedIn);
             if (!exam) { try { renderDoctorExamPills(); } catch (e) {} refreshIcons(); return; }
             renderDoctorExamPills();
             document.getElementById('doc-course-name').value = exam.courseName;
@@ -1770,6 +1799,7 @@
             { const q = document.getElementById('doc-qr-only'); if (q) q.checked = !!exam.qrOnly; }
             loadExtraFieldsUI(exam.extraFields);
             document.getElementById('doc-review-mode').value = (exam.reviewMode === 'marks' || exam.reviewMode === 'answers') ? exam.reviewMode : 'none';
+            { const _w = document.getElementById('doc-review-wrap'); if (_w) _w.classList.toggle('hidden', !exam.showScoreToStudent); }
             document.getElementById('doc-notify-email').value = localStorage.getItem('doctor_notify_email_v1') || '';
             refreshPeriodUI();
             renderDoctorQuestionsList();
@@ -1818,7 +1848,10 @@
             exam.showScoreToStudent = document.getElementById('doc-show-score').checked;
             { const q = document.getElementById('doc-qr-only'); if (q) exam.qrOnly = q.checked; }
             exam.extraFields = readExtraFieldsUI();
-            exam.reviewMode = document.getElementById('doc-review-mode').value || 'none';
+            const _showScore = document.getElementById('doc-show-score').checked;
+            const _revWrap = document.getElementById('doc-review-wrap');
+            if (_revWrap) _revWrap.classList.toggle('hidden', !_showScore);
+            exam.reviewMode = _showScore ? (document.getElementById('doc-review-mode').value || 'none') : 'none';
             saveState();
         }
 
@@ -3209,7 +3242,7 @@
             const _we = exam.endTime ? new Date(exam.endTime).getTime() : 0;
             if (_ws > 0) pub.windowStartMs = _ws;
             if (_we > 0) pub.windowEndMs = _we;
-            return { pub, qdoc, keysDoc: JSON.parse(JSON.stringify(keysDoc)), reveal: (exam.showScoreToStudent || exam.reviewMode === 'marks' || exam.reviewMode === 'answers') ? JSON.parse(JSON.stringify(reveal)) : null };
+            return { pub, qdoc, keysDoc: JSON.parse(JSON.stringify(keysDoc)), reveal: (exam.showScoreToStudent && (exam.reviewMode === 'marks' || exam.reviewMode === 'answers')) ? JSON.parse(JSON.stringify(reveal)) : null };  // v28.65: مفيش كشف إجابات لو الدرجة مخفية
         }
 
         // ===== مؤشرات الصياغة النمطية والسلوك (aiProb) =====
@@ -3525,7 +3558,7 @@
             document.getElementById('student-exam-room').classList.add('hidden');
             document.getElementById('student-exam-room').classList.remove('grid');
             // v28.44: لو الدرجة أو المراجعة مفعّلة، الدايرة (جاري التصحيح) هي أول حاجة تظهر بعد التسليم، من غير أي شاشة قبلها
-            const reviewMode = (exam.reviewMode === 'marks' || exam.reviewMode === 'answers') ? exam.reviewMode : 'none';
+            const reviewMode = (exam.showScoreToStudent && (exam.reviewMode === 'marks' || exam.reviewMode === 'answers')) ? exam.reviewMode : 'none';  // v28.65: المراجعة مربوطة بإظهار الدرجة
             const needScore = !!exam.showScoreToStudent || reviewMode !== 'none';
             if (needScore) showScoreWaiting();
             else document.getElementById('grading-loader').classList.remove('hidden');
