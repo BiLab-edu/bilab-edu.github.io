@@ -120,7 +120,6 @@
 .bl5-svg .ln{fill:none;stroke:#22d3ee;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .7s ease 1.4s}
 .bl5-svg .dt{opacity:0;transform-box:fill-box;transform-origin:center;transition:transform 1.5s cubic-bezier(.22,1,.36,1),opacity .5s ease}
 .bl5.fat .bl5-svg .dt{transform:scale(var(--gs2,var(--gs,1)))!important;transition:transform 1.0s cubic-bezier(.22,1,.36,1) var(--d,0s)}
-.bl5.settle .bl5-svg .dt{transform:scale(var(--gs,1))!important}
 .bl5.go .bl5-svg .dt{opacity:1;transform:none!important}
 .bl5.go .bl5-svg .ln{stroke-dashoffset:0}
 .bl5-svg{filter:drop-shadow(0 0 9px rgba(34,211,238,.9))!important}
@@ -307,6 +306,10 @@
                         <i data-lucide="wrench" class="w-4 h-4"></i>
                         <span>أدوات الدكتور في المحاضرة</span>
                     </button>
+                    <button onclick="handleNavClick('students')" id="tab-students" class="nav-btn w-full sm:w-auto hidden flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition-all">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        <span>الطلاب</span>
+                    </button>
                 </nav>
 
                 <!-- حالة دخول الدكتور -->
@@ -463,14 +466,10 @@
                         <input type="text" id="student-name" placeholder="اسم الطالب" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 outline-none">
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5">الرقم الجامعي (ID)</label>
                             <input type="text" id="student-id" placeholder="اكتب رقمك الجامعي" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 outline-none">
-                        </div>
-                        <div id="student-group-wrap" class="hidden">
-                            <label id="student-group-label" class="block text-xs font-bold text-slate-700 mb-1.5">الفرقة / الشعبة</label>
-                            <input type="text" id="student-group" placeholder="اكتب فرقتك أو شعبتك" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:ring-2 focus:ring-primary-500 outline-none">
                         </div>
                     </div>
 
@@ -989,6 +988,17 @@
                             <label class="block text-xs font-bold text-slate-700 mb-1">كود الدخول (اتركه فارغاً بدون كود)</label>
                             <input type="text" id="doc-access-code" oninput="syncCurrentExamFields()" placeholder="اكتب الكود (أو سيبه فاضي)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none">
                         </div>
+                        <div id="doc-lists-block">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الليستات المسموح لها بدخول الامتحان ده</label>
+                            <p class="text-[0.6875rem] text-slate-500 mb-2">اختار ليستة أو أكتر من ليستاتك، والطالب لازم يكتب كوده ويكون موجود فيها. سيبها كلها من غير اختيار لو الامتحان مفتوح لأي طالب.</p>
+                            <div id="doc-lists-wrap" class="flex flex-col gap-2"></div>
+                        </div>
+                        <div id="doc-ranges-block">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">نطاقات الأرقام المسموحة</label>
+                            <p class="text-[0.6875rem] text-slate-500 mb-2">أي كود رقمي جوه نطاق من دول يقدر يدخل (مع الليستات المختارة فوق). الطالب اللي كوده في نطاق بس بيكتب اسمه بإيديه.</p>
+                            <div id="doc-ranges-wrap" class="flex flex-col gap-2"></div>
+                            <button type="button" onclick="addRangeRow()" class="mt-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2 rounded-xl transition">+ إضافة نطاق</button>
+                        </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">تعليمات للطالب (تظهر قبل البدء وأثناء الامتحان)</label>
                             <textarea id="doc-instructions" rows="2" oninput="syncCurrentExamFields()" placeholder="مثال: ممنوع فتح أي تبويب آخر." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none"></textarea>
@@ -1069,6 +1079,25 @@
         <!-- ==========================================
              3. النتائج وتصدير شيت الإكسيل المتكامل
              ========================================== -->
+        <!-- ===== تبويب الطلاب: ليستات الطلاب (كود + اسم) ===== -->
+        <section id="view-students" class="hidden space-y-6">
+            <div class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                    <div class="bg-indigo-100 text-indigo-700 p-2 rounded-xl"><i data-lucide="users" class="w-5 h-5"></i></div>
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 text-base">الطلاب</h3>
+                        <p class="text-xs text-slate-500">اعمل ليستات لطلابك (كود + اسم)، وبعدين اختار في أي امتحان أنهي ليستات تقدر تدخله.</p>
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="sl-new-name" maxlength="60" placeholder="اسم الليستة (سيبه فاضي = ليستة جديدة بالترتيب)" onkeydown="if(event.key==='Enter'){event.preventDefault();slCreateList();}" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none">
+                    <button type="button" onclick="slCreateList()" class="bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold px-5 py-2 rounded-xl transition shrink-0">+ ليستة جديدة</button>
+                </div>
+                <div id="sl-status" class="text-xs font-bold text-slate-500 hidden"></div>
+            </div>
+            <div id="sl-lists" class="max-w-3xl mx-auto space-y-4"></div>
+        </section>
+
         <section id="view-email" class="hidden space-y-6">
             <div class="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
                 <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
@@ -1376,6 +1405,396 @@
         </div>
     </footer>
 
+    <!-- ===== ليستات الطلاب (تبويب «الطلاب») + بوابة الطالب بالكود ===== -->
+    <script>
+        window.__studentLists = null; // null = لسه ما اتحمّلتش
+        function slNormCode(v) {
+            return String(v == null ? '' : v).replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776)).replace(/[\s|]+/g, '').toLowerCase();
+        }
+        function slNormName(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 120); }
+        function slLists() { return Array.isArray(window.__studentLists) ? window.__studentLists : []; }
+        function slNewId() { return 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+        function slAr(n) { return String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); }
+        function slFind(id) { return slLists().find(l => l.id === id); }
+        function slSetStatus(msg, bad) {
+            const el = document.getElementById('sl-status'); if (!el) return;
+            el.textContent = msg || ''; el.classList.toggle('hidden', !msg);
+            el.classList.toggle('text-rose-600', !!bad); el.classList.toggle('text-slate-500', !bad);
+        }
+        function slLoadFromSettings(data) {
+            const arr = data && Array.isArray(data.studentLists) ? data.studentLists : [];
+            window.__studentLists = arr.filter(l => l && typeof l.id === 'string').map(l => ({
+                id: l.id, name: slNormName(l.name) || 'ليستة',
+                students: (Array.isArray(l.students) ? l.students : []).filter(s => s && slNormCode(s.c)).map(s => ({ c: slNormCode(s.c), n: slNormName(s.n) }))
+            }));
+            slRender(); try { renderExamListChecks(); } catch (e) {}
+        }
+        async function slPersist() {
+            if (typeof window.fbSaveSettings !== 'function') { showToast('مفيش اتصال بقاعدة البيانات، التعديل ما اتحفظش', 'danger'); return false; }
+            try {
+                const size = JSON.stringify(window.__studentLists).length;
+                if (size > 800000) { showToast('الليستات كبرت أوي (قرب حد قاعدة البيانات). قسّمها أو امسح اللي مش محتاجه.', 'danger'); return false; }
+                await window.fbSaveSettings({ studentLists: JSON.parse(JSON.stringify(window.__studentLists)) });
+                return true;
+            } catch (e) { console.warn('save lists failed', e); showToast('فشل حفظ الليستات في قاعدة البيانات، حاول تاني', 'danger'); return false; }
+        }
+        // بعد أي تعديل: الامتحانات المرتبطة بالليستات المعدّلة تتحدّث نسختها العامة تلقائياً
+        async function slResyncExams(listIds) {
+            try {
+                if (typeof window.fbSaveExam !== 'function') return;
+                for (const ex of exams) {
+                    if (ex._noKeys || !Array.isArray(ex.allowedListIds)) continue;
+                    if (!ex.allowedListIds.some(id => listIds.includes(id))) continue;
+                    if (!String(ex.title || '').trim() && !(ex.questions || []).some(q => String(q.text || '').trim())) continue;
+                    await window.fbSaveExam(ex);
+                }
+            } catch (e) { console.warn('exam resync failed', e); showToast('الليستة اتحفظت، بس تحديث الامتحان المرتبط بيها فشل. افتح الامتحان وعدّل أي حاجة بسيطة عشان يتحفظ تاني.', 'warning'); }
+        }
+        let _slBusy = false;
+        async function slCommit(touched, focusId) {
+            if (_slBusy) return false;
+            _slBusy = true;
+            try {
+                slRender(focusId); try { renderExamListChecks(); } catch (e) {}
+                const ok = await slPersist();
+                if (ok && touched && touched.length) await slResyncExams(touched);
+                return ok;
+            } finally { _slBusy = false; }
+        }
+        function slCreateList() {
+            if (window.__studentLists == null) { showToast('استنى ثواني لحد ما الليستات تتحمّل', 'warning'); return; }
+            const inp = document.getElementById('sl-new-name');
+            let name = slNormName(inp.value);
+            if (!name) { let n = slLists().length + 1; const used = new Set(slLists().map(l => l.name)); while (used.has('ليستة ' + slAr(n))) n++; name = 'ليستة ' + slAr(n); }
+            const l = { id: slNewId(), name, students: [] };
+            window.__studentLists.push(l); inp.value = '';
+            slCommit([], l.id);
+        }
+        function slRename(id) {
+            const l = slFind(id); const el = document.getElementById('sl-rn-' + id); if (!l || !el) return;
+            const nm = slNormName(el.value); if (!nm) { showToast('اكتب اسم للليستة', 'warning'); return; }
+            l.name = nm; slCommit([id]); showToast('اتغير اسم الليستة', 'success');
+        }
+        async function slDeleteList(id) {
+            const l = slFind(id); if (!l) return;
+            const used = exams.filter(e => Array.isArray(e.allowedListIds) && e.allowedListIds.includes(id));
+            let msg = 'هتتمسح الليستة "' + l.name + '" و ' + slAr(l.students.length) + ' طالب فيها.';
+            if (used.length) msg += ' الليستة دي مختارة في امتحان: ' + used.map(e => e.title || 'بدون عنوان').join('، ') + '. لو دي الليستة الوحيدة في الامتحان هيبقى مفتوح لأي طالب.';
+            const yes = await showConfirmModal({ title: 'حذف ليستة', message: msg, confirmLabel: 'احذف' });
+            if (!yes) return;
+            window.__studentLists = slLists().filter(x => x.id !== id);
+            used.forEach(e => { e.allowedListIds = e.allowedListIds.filter(x => x !== id); });
+            try { saveState(); } catch (e) {}
+            await slCommit([]);
+            try { populateDoctorWorkspace(); } catch (e) {}
+        }
+        function slAddOne(id) {
+            const l = slFind(id); if (!l) return;
+            const c = slNormCode(document.getElementById('sl-c-' + id).value), n = slNormName(document.getElementById('sl-n-' + id).value);
+            if (!c || !n) { showToast('اكتب الكود والاسم الاتنين', 'warning'); return; }
+            const ex = l.students.find(s => s.c === c);
+            if (ex) ex.n = n; else l.students.push({ c, n });
+            slCommit([id], id);
+        }
+        function slDetectColumns(matrix) {
+            const rows = (matrix || []).map(r => (r || []).map(c => String(c == null ? '' : c).trim()));
+            const filled = rows.filter(r => r.some(c => c !== ''));
+            if (!filled.length) return null;
+            const numLike = v => /^[0-9\u0660-\u0669]{2,}$/.test(String(v).replace(/[\s\-]/g, ''));
+            const isNameHdr = c => /اسم|الاسم|name/i.test(c);
+            const isSidHdr = c => /رقم|كود|id|number|code|university|جامع|قومي/i.test(c);
+            let nameCol = -1, sidCol = -1, start = 0;
+            for (let i = 0; i < Math.min(3, filled.length); i++) {
+                const r = filled[i];
+                const hasN = r.some(isNameHdr), hasS = r.some(isSidHdr);
+                if (hasN && hasS) {
+                    r.forEach((c, ci) => { if (nameCol < 0 && isNameHdr(c)) nameCol = ci; if (sidCol < 0 && isSidHdr(c)) sidCol = ci; });
+                    start = i + 1;
+                    break;
+                }
+            }
+            const data = filled.slice(start);
+            if (!data.length) return null;
+            const maxCols = Math.max.apply(null, data.map(r => r.length).concat([0]));
+            if (nameCol < 0 || sidCol < 0) {
+                let bestSid = -1, bestSidScore = -1;
+                for (let c = 0; c < maxCols; c++) {
+                    let tot = 0, num = 0;
+                    data.slice(0, 40).forEach(r => { const v = r[c] || ''; if (!v) return; tot++; if (numLike(v)) num++; });
+                    const sc = tot ? num / tot : -1;
+                    if (tot > 0 && sc > bestSidScore) { bestSidScore = sc; bestSid = c; }
+                }
+                sidCol = (bestSidScore >= 0.6) ? bestSid : -1;
+                let bestName = -1, bestNameScore = -1;
+                for (let c = 0; c < maxCols; c++) {
+                    if (c === sidCol) continue;
+                    let tot = 0, nm = 0;
+                    data.slice(0, 40).forEach(r => { const v = r[c] || ''; if (!v) return; tot++; if (!numLike(v)) nm++; });
+                    const sc = tot ? nm / tot : -1;
+                    if (tot > 0 && sc > bestNameScore) { bestNameScore = sc; bestName = c; }
+                }
+                nameCol = bestName;
+            }
+            if (nameCol < 0 || sidCol < 0 || nameCol === sidCol) return null;
+            const out = data.map(r => ({ name: String(r[nameCol] || '').trim(), sid: String(r[sidCol] || '').trim() }))
+                .filter(x => x.name && x.sid);
+            return { rows: out, nameCol, sidCol };
+        }
+        function slStamp() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        function slSafeName(v) { return String(v || '').replace(/[^\u0600-\u06FFA-Za-z0-9_-]+/g, '_').slice(0, 40) || 'ليستة'; }
+        function slParseBulk(text) {
+            const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const isNameHdr = c => /اسم|الاسم|name/i.test(c), isSidHdr = c => /رقم|كود|id|number|code|university|جامع|قومي/i.test(c);
+            const isNum = v => /^[0-9\u0660-\u0669\u06F0-\u06F9]{2,}$/.test(String(v).replace(/[\s\-]/g, ''));
+            // الطريقة القديمة (كود وبعده الاسم): تفضل احتياطي لو التعرف التلقائي ما نفعش
+            const legacy = (ls) => {
+                const rows = [], bad = [];
+                ls.forEach(line => {
+                    let c, n;
+                    if (line.includes('\t')) { const i = line.indexOf('\t'); c = line.slice(0, i); n = line.slice(i + 1); }
+                    else if (/[,،;]/.test(line)) { const i = line.search(/[,،;]/); c = line.slice(0, i); n = line.slice(i + 1); }
+                    else { const m = line.match(/^(\S+)\s+(.+)$/); if (m) { c = m[1]; n = m[2]; } }
+                    c = slNormCode(c); n = slNormName(String(n || '').replace(/^[\t,،;\s]+/, '').replace(/[\t]+/g, ' '));
+                    if (c && n) rows.push({ c, n }); else bad.push(line);
+                });
+                return { rows, bad };
+            };
+            // 1) صف العناوين (لو موجود في أول ٣ سطور)
+            let hdrIdx = -1;
+            for (let i = 0; i < Math.min(3, lines.length); i++) { if (isNameHdr(lines[i]) && isSidHdr(lines[i])) { hdrIdx = i; break; } }
+            const splitCells = (line) => {
+                if (line.includes('\t')) return line.split('\t').map(x => x.trim());
+                if (/[,،;]/.test(line)) return line.split(/[,،;]/).map(x => x.trim());
+                return null;
+            };
+            const matrix = lines.map((line, i) => {
+                let cells = splitCells(line);
+                if (cells) return cells;
+                if (i === hdrIdx) return line.split(/\s+/);
+                const t = line.split(/\s+/);
+                if (t.length < 2) return [line];
+                if (isNum(t[0])) return [t[0], t.slice(1).join(' ')];
+                if (isNum(t[t.length - 1])) return [t.slice(0, -1).join(' '), t[t.length - 1]];
+                return [t[0], t.slice(1).join(' ')];
+            });
+            let det = null;
+            try { det = slDetectColumns(matrix); } catch (e) { det = null; }
+            if (det && det.rows.length) {
+                const rows = [];
+                det.rows.forEach(x => { const c = slNormCode(x.sid), n = slNormName(x.name); if (c && n) rows.push({ c, n }); });
+                if (rows.length) return { rows, bad: new Array(Math.max(0, lines.length - (hdrIdx >= 0 ? 1 : 0) - rows.length)).fill('') , headerSkipped: hdrIdx >= 0 };
+            }
+            const r = legacy(lines); r.headerSkipped = false; return r;
+        }
+        // تأكيد قبل الإضافة (لصق أو ملف): الإلغاء مايضيفش حاجة. بيرجّع true لو اتضاف
+        async function slConfirmApply(id, rows, bad, title) {
+            const l = slFind(id); if (!l) return false;
+            const have = new Set(l.students.map(s => s.c));
+            const nNew = rows.filter(r => !have.has(r.c)).length, nUpd = rows.length - nNew;
+            const first = rows.slice(0, 3).map(r => r.c + ' - ' + r.n).join('\n');
+            const msg = 'هيتضاف ' + slAr(nNew) + ' طالب جديد لليستة "' + l.name + '"' + (nUpd ? ('، و' + slAr(nUpd) + ' موجودين بنفس الكود هيتحدّث اسمهم') : '') + ':\n' + first + (rows.length > 3 ? '\n...' : '') + (bad > 0 ? '\nتم تخطي ' + slAr(bad) + ' سطر ناقص' : '');
+            const p = showConfirmModal({ title: title || 'تأكيد إضافة الطلاب', message: msg, confirmLabel: 'أضف الطلاب' });
+            try { const m = document.querySelector('#confirm-modal-overlay > div > div:nth-child(2)'); if (m) m.style.whiteSpace = 'pre-line'; } catch (e) {}
+            if (!(await p)) return false;
+            const l2 = slFind(id); if (!l2) return false;
+            let added = 0, updated = 0;
+            rows.forEach(r => { const ex = l2.students.find(s => s.c === r.c); if (ex) { ex.n = r.n; updated++; } else { l2.students.push({ c: r.c, n: r.n }); added++; } });
+            slCommit([id], id);
+            showToast('اتضاف ' + slAr(added) + ' طالب' + (updated ? ' واتحدّث ' + slAr(updated) : '') + (bad > 0 ? ' وتم تخطي ' + slAr(bad) + ' سطر ناقص' : ''), bad > 0 ? 'warning' : 'success');
+            return true;
+        }
+        async function slAddBulk(id) {
+            const l = slFind(id); const ta = document.getElementById('sl-b-' + id); if (!l || !ta) return;
+            const { rows, bad } = slParseBulk(ta.value);
+            if (!rows.length) { showToast('مفيش سطور صالحة. كل سطر: كود واسم (بأي ترتيب)', 'warning'); return; }
+            const done = await slConfirmApply(id, rows, bad.length, 'تأكيد إضافة الطلاب');
+            if (done) { const ta2 = document.getElementById('sl-b-' + id); if (ta2) ta2.value = ''; }
+        }
+        // ---- استيراد من Excel / CSV (نفس تعرّف أعمدة الحضور) ----
+        function slImportPick(id) { const el = document.getElementById('sl-f-' + id); if (el) el.click(); }
+        async function slImportFile(id, input) {
+            const f = input && input.files && input.files[0]; if (!f) return;
+            if (typeof XLSX === 'undefined') { showToast('مكتبة الإكسيل مش متحملة، حدّث الصفحة', 'danger'); input.value = ''; return; }
+            try {
+                const buf = await f.arrayBuffer();
+                const wb = XLSX.read(buf, { type: 'array' });
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+                input.value = '';
+                const det = slDetectColumns(matrix);
+                if (!det || !det.rows.length) { showToast('مقدرتش ألاقي عمودين الاسم والكود في الملف ده', 'warning'); return; }
+                const map = new Map();
+                det.rows.forEach(x => { const c = slNormCode(x.sid), n = slNormName(x.name); if (c && n) map.set(c, n); });
+                const rows = Array.from(map, ([c, n]) => ({ c, n }));
+                if (!rows.length) { showToast('مفيش صفوف صالحة في الملف', 'warning'); return; }
+                await slConfirmApply(id, rows, 0, 'استيراد طلاب من ملف');
+            } catch (e) { console.warn('students import failed', e); input.value = ''; showToast('تعذر قراءة الملف، جرب ملف Excel أو CSV', 'danger'); }
+        }
+        // ---- تصدير الليستة إلى Excel ----
+        function slExport(id) {
+            const l = slFind(id); if (!l) return;
+            if (typeof XLSX === 'undefined') { showToast('مكتبة الإكسيل مش متحملة، حدّث الصفحة', 'danger'); return; }
+            if (!l.students.length) { showToast('الليستة فاضية، مفيش حاجة تتصدّر', 'warning'); return; }
+            const rows = l.students.map(s => ({ 'الكود': s.c, 'الاسم': s.n }));
+            const ws = XLSX.utils.json_to_sheet(rows, { header: ['الكود', 'الاسم'] });
+            ws['!cols'] = [{ wch: 18 }, { wch: 34 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, String(l.name).replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31) || 'الطلاب');
+            wb.Workbook = { Views: [{ RTL: true }] };
+            XLSX.writeFile(wb, 'طلاب_' + slSafeName(l.name) + '_' + slStamp() + '.xlsx');
+            showToast('نزل ملف الليستة (' + slAr(rows.length) + ' طالب)', 'success');
+        }
+        // ---- تعديل طالب في مكانه ----
+        function slEditStart(id, code) { window.__slEdit = { id, code }; slRender(); const el = document.getElementById('sl-ec-' + id); if (el) el.focus(); }
+        function slEditCancel() { window.__slEdit = null; slRender(); }
+        function slEditSave(id, oldCode) {
+            const l = slFind(id); if (!l) return;
+            const c = slNormCode(document.getElementById('sl-ec-' + id).value), n = slNormName(document.getElementById('sl-en-' + id).value);
+            if (!c || !n) { showToast('اكتب الكود والاسم الاتنين', 'warning'); return; }
+            const st = l.students.find(s => s.c === oldCode); if (!st) { slEditCancel(); return; }
+            if (c !== oldCode && l.students.some(s => s.c === c)) { showToast('الكود ده موجود بالفعل في الليستة لطالب تاني', 'warning'); return; }
+            st.c = c; st.n = n; window.__slEdit = null;
+            slCommit([id]);
+        }
+        function slDelStudent(id, code) {
+            const l = slFind(id); if (!l) return;
+            l.students = l.students.filter(s => s.c !== code);
+            slCommit([id]);
+        }
+        function slRender(focusId) {
+            const box = document.getElementById('sl-lists'); if (!box) return;
+            window.__slOpen = window.__slOpen || new Set();
+            box.querySelectorAll('details[data-lid]').forEach(d => { if (d.open) window.__slOpen.add(d.dataset.lid); else window.__slOpen.delete(d.dataset.lid); });
+            if (window.__studentLists == null) { box.innerHTML = '<p class="text-xs text-slate-500 text-center">جاري تحميل الليستات...</p>'; return; }
+            const lists = slLists();
+            if (!lists.length) { box.innerHTML = '<p class="text-xs text-slate-500 leading-relaxed">لسه معندكش ليستات. اضغط "+ ليستة جديدة" عشان تبدأ.</p>'; return; }
+            const inCls = 'rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary-500 outline-none';
+            box.innerHTML = lists.map((l, i) => {
+                const ed = window.__slEdit;
+                const rows = l.students.map(s => (ed && ed.id === l.id && ed.code === s.c) ? ('<tr class="border-t border-slate-100"><td class="px-2 py-1.5"><input type="text" id="sl-ec-' + l.id + '" dir="ltr" value="' + escapeHtml(s.c) + '" class="w-full min-w-0 ' + inCls + '"></td><td class="px-2 py-1.5"><input type="text" id="sl-en-' + l.id + '" value="' + escapeHtml(s.n) + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();slEditSave(\'' + l.id + '\',this.dataset.c);}" data-c="' + escapeHtml(s.c) + '" class="w-full min-w-0 ' + inCls + '"></td><td class="px-2 py-1.5 text-left whitespace-nowrap"><button type="button" onclick="slEditSave(\'' + l.id + '\',this.dataset.c)" data-c="' + escapeHtml(s.c) + '" class="text-emerald-600 hover:text-emerald-800 text-xs font-bold ml-2">حفظ</button><button type="button" onclick="slEditCancel()" class="text-slate-500 hover:text-slate-700 text-xs font-bold">إلغاء</button></td></tr>') : '<tr class="border-t border-slate-100"><td class="px-3 py-1.5 text-xs font-bold text-slate-800" dir="ltr">' + escapeHtml(s.c) + '</td><td class="px-3 py-1.5 text-xs text-slate-700">' + escapeHtml(s.n) + '</td><td class="px-3 py-1.5 text-left whitespace-nowrap"><button type="button" onclick="slEditStart(\'' + l.id + '\',this.dataset.c)" data-c="' + escapeHtml(s.c) + '" class="text-primary-700 hover:text-primary-900 text-xs font-bold ml-3">تعديل</button><button type="button" onclick="slDelStudent(\'' + l.id + '\',this.dataset.c)" data-c="' + escapeHtml(s.c) + '" class="text-rose-600 hover:text-rose-800 text-xs font-bold">حذف</button></td></tr>').join('');
+                return '<details data-lid="' + l.id + '" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm group"' + (window.__slOpen.has(l.id) ? ' open' : '') + '>'
+                    + '<summary class="cursor-pointer select-none"><span class="text-sm font-extrabold text-primary-900 flex items-center gap-2"><span class="bg-primary-100 text-primary-700 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs shrink-0">' + slAr(i + 1) + '</span><span class="truncate min-w-0">' + escapeHtml(l.name) + '</span><span class="bg-primary-600 text-white text-[0.6875rem] px-2 py-0.5 rounded-full font-bold shrink-0 ml-auto">' + slAr(l.students.length) + ' طالب</span></span></summary>'
+                    + '<div class="space-y-3 mt-3">'
+                    + '<div class="flex gap-2"><input type="text" id="sl-rn-' + l.id + '" maxlength="60" value="' + escapeHtml(l.name) + '" class="flex-1 min-w-0 ' + inCls + '"><button type="button" onclick="slRename(\'' + l.id + '\')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2 rounded-xl transition shrink-0">تغيير الاسم</button></div>'
+                    + '<div class="border-t border-slate-100 pt-3"><div class="text-xs font-extrabold text-slate-800 mb-1.5">إضافة طالب</div><div class="flex flex-col sm:flex-row gap-2"><input type="text" id="sl-c-' + l.id + '" dir="ltr" placeholder="الكود" onkeydown="if(event.key===\'Enter\'){event.preventDefault();document.getElementById(\'sl-n-' + l.id + '\').focus();}" class="sm:w-40 min-w-0 ' + inCls + '"><input type="text" id="sl-n-' + l.id + '" placeholder="اسم الطالب" onkeydown="if(event.key===\'Enter\'){event.preventDefault();slAddOne(\'' + l.id + '\');}" class="flex-1 min-w-0 ' + inCls + '"><button type="button" onclick="slAddOne(\'' + l.id + '\')" class="bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold px-5 py-2 rounded-xl transition shrink-0">إضافة</button></div></div>'
+                    + '<div class="border-t border-slate-100 pt-3"><div class="text-xs font-extrabold text-slate-800 mb-0.5">لصق مجموعة طلاب مرة واحدة</div><p class="text-[0.6875rem] text-slate-500 mb-2">كل طالب في سطر: كود واسم بأي ترتيب (مفصولين بمسافة أو فاصلة أو Tab)، وصف العناوين اختياري. تقدر تنسخهم من إكسيل مباشرة.</p><textarea id="sl-b-' + l.id + '" rows="4" dir="auto" placeholder="1001 أحمد محمد&#10;1002,منى علي" class="w-full ' + inCls + '"></textarea><button type="button" onclick="slAddBulk(\'' + l.id + '\')" class="mt-2 bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold px-5 py-2 rounded-xl transition">إضافة المجموعة</button><div class="flex flex-wrap gap-2 mt-2"><input type="file" id="sl-f-' + l.id + '" accept=".xlsx,.xls,.csv" class="hidden" onchange="slImportFile(\'' + l.id + '\',this)"><button type="button" onclick="slImportPick(\'' + l.id + '\')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2 rounded-xl transition">استيراد من ملف Excel / CSV</button><button type="button" onclick="slExport(\'' + l.id + '\')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2 rounded-xl transition">تصدير الليستة Excel</button></div></div>'
+                    + '<div class="border-t border-slate-100 pt-3">' + (l.students.length ? '<div class="max-h-72 overflow-y-auto rounded-xl border border-slate-200"><table class="w-full text-right"><thead><tr class="bg-slate-50 text-[0.6875rem] text-slate-500"><th class="px-3 py-1.5 font-bold">الكود</th><th class="px-3 py-1.5 font-bold">الاسم</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="text-xs text-slate-500">الليستة فاضية.</p>') + '</div>'
+                    + '<div class="border-t border-slate-100 pt-3"><button type="button" onclick="slDeleteList(\'' + l.id + '\')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-4 py-2 rounded-xl transition">حذف الليستة</button></div>'
+                    + '</div></details>';
+            }).join('');
+            if (focusId) { const f = document.getElementById('sl-c-' + focusId); if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} } }
+            try { refreshIcons(); } catch (e) {}
+        }
+        // ---- اختيار الليستات داخل محرر الامتحان ----
+        function renderExamListChecks() {
+            const wrap = document.getElementById('doc-lists-wrap'); if (!wrap) return;
+            const exam = (typeof getCurrentDoctorExam === 'function') ? getCurrentDoctorExam() : null;
+            if (!exam || window.__studentLists == null) { wrap.dataset.exam = ''; wrap.innerHTML = window.__studentLists == null ? '' : ''; return; }
+            const lists = slLists(); const sel = new Set(Array.isArray(exam.allowedListIds) ? exam.allowedListIds : []);
+            if (!lists.length) { wrap.innerHTML = '<p class="text-[0.6875rem] text-slate-500">مفيش ليستات لسه. اعملها من تبويب «الطلاب».</p>'; wrap.dataset.exam = exam.id; return; }
+            wrap.innerHTML = lists.map(l => '<label class="flex items-start gap-2 text-xs font-bold text-slate-700 cursor-pointer min-w-0 w-full"><input type="checkbox" data-list="' + l.id + '" onchange="syncCurrentExamFields()" class="accent-indigo-500 w-4 h-4 shrink-0 mt-0.5"' + (sel.has(l.id) ? ' checked' : '') + '><span class="min-w-0 flex-1 leading-relaxed">' + escapeHtml(l.name) + ' <span class="text-slate-400 font-normal">(' + slAr(l.students.length) + ' طالب)</span></span></label>').join('');
+            wrap.dataset.exam = exam.id;
+        }
+        function readExamListChecks(exam) {
+            const wrap = document.getElementById('doc-lists-wrap');
+            if (!wrap || wrap.dataset.exam !== exam.id) return; // الواجهة لسه ما اتبنتش لنفس الامتحان: ما نلمسش الاختيار المحفوظ
+            exam.allowedListIds = Array.from(wrap.querySelectorAll('input[data-list]:checked')).map(i => i.dataset.list);
+        }
+        // الرصيد (code|name) اللي بيتكتب في مستند الامتحان العام
+        function buildExamRoster(exam) {
+            const ids = Array.isArray(exam.allowedListIds) ? exam.allowedListIds : [];
+            if (!ids.length) return null;
+            if (window.__studentLists == null) return undefined; // الليستات ما اتحمّلتش: سيب الموجود زي ما هو
+            const seen = new Map();
+            ids.forEach(id => { const l = slFind(id); if (l) l.students.forEach(s => { if (!seen.has(s.c)) seen.set(s.c, s.n); }); });
+            return Array.from(seen, ([c, n]) => c + '|' + n);
+        }
+        // ---- نطاقات الأرقام المسموحة (من-إلى) ----
+        function rgDigits(v) { return String(v == null ? '' : v).replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776)).replace(/[^0-9]/g, ''); }
+        function rgStrip(d) { return d.replace(/^0+(?=\d)/, ''); }
+        function rgCmp(a, b) { a = rgStrip(a); b = rgStrip(b); if (a.length !== b.length) return a.length < b.length ? -1 : 1; return a < b ? -1 : a > b ? 1 : 0; }
+        // نص النطاق: "من-إلى" (أرقام بس). Firestore مابيقبلش مصفوفة جوه مصفوفة فبنخزن كل نطاق كنص
+        function rgParse(str) { const m = String(str || '').match(/^(\d+)-(\d+)$/); if (!m) return null; let a = m[1], b = m[2]; if (rgCmp(a, b) > 0) { const t = a; a = b; b = t; } return [a, b]; }
+        function rgInRanges(ranges, rawCode) {
+            const c = rgDigits(rawCode); if (!c || c !== slNormCode(rawCode)) return false; // لازم الكود كله أرقام
+            return (ranges || []).some(x => { const r = rgParse(x); return r && rgCmp(c, r[0]) >= 0 && rgCmp(c, r[1]) <= 0; });
+        }
+        function rgRowHtml(a, b) {
+            const inCls = 'w-24 min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm text-center focus:ring-2 focus:ring-primary-500 outline-none';
+            return '<div data-range class="flex items-center gap-2"><span class="text-xs font-bold text-slate-600">من</span><input type="text" inputmode="numeric" dir="ltr" data-rg="a" value="' + escapeHtml(a || '') + '" oninput="this.value=rgDigits(this.value);syncCurrentExamFields()" class="' + inCls + '"><span class="text-xs font-bold text-slate-600">إلى</span><input type="text" inputmode="numeric" dir="ltr" data-rg="b" value="' + escapeHtml(b || '') + '" oninput="this.value=rgDigits(this.value);syncCurrentExamFields()" class="' + inCls + '"><button type="button" onclick="this.closest(\'[data-range]\').remove();syncCurrentExamFields()" class="text-rose-600 hover:text-rose-800 text-xs font-bold mr-auto">حذف</button></div>';
+        }
+        function renderExamRanges() {
+            const wrap = document.getElementById('doc-ranges-wrap'); if (!wrap) return;
+            const exam = (typeof getCurrentDoctorExam === 'function') ? getCurrentDoctorExam() : null;
+            if (!exam) { wrap.dataset.exam = ''; wrap.innerHTML = ''; return; }
+            wrap.innerHTML = (Array.isArray(exam.allowedRanges) ? exam.allowedRanges : []).map(rgParse).filter(Boolean).map(r => rgRowHtml(r[0], r[1])).join('');
+            wrap.dataset.exam = exam.id;
+        }
+        function addRangeRow() {
+            const wrap = document.getElementById('doc-ranges-wrap'); if (!wrap) return;
+            const exam = getCurrentDoctorExam(); if (!exam) return;
+            wrap.dataset.exam = exam.id;
+            wrap.insertAdjacentHTML('beforeend', rgRowHtml('', ''));
+            const last = wrap.querySelector('[data-range]:last-child input'); if (last) last.focus();
+        }
+        function readExamRanges(exam) {
+            const wrap = document.getElementById('doc-ranges-wrap');
+            if (!wrap || wrap.dataset.exam !== exam.id) return;
+            const out = [];
+            wrap.querySelectorAll('[data-range]').forEach(row => {
+                let a = rgDigits(row.querySelector('[data-rg=a]').value), b = rgDigits(row.querySelector('[data-rg=b]').value);
+                if (!a && !b) return; if (!a) a = b; if (!b) b = a; // خانة واحدة بس = رقم واحد
+                const r = rgParse(a + '-' + b); if (r) out.push(r[0] + '-' + r[1]);
+            });
+            exam.allowedRanges = out;
+        }
+        // ---- بوابة الطالب ----
+        function stuRestricted(ex) { return !!ex && ((Array.isArray(ex.allowedListIds) && ex.allowedListIds.length > 0) || (Array.isArray(ex.allowedRanges) && ex.allowedRanges.length > 0)); }
+        // 'list' = الاسم من الليستة | 'range' = جوه نطاق بس | null = مش مسموح
+        function stuAccess(ex, rawCode) {
+            const nm = stuRosterLookup(ex, rawCode); if (nm !== null) return { kind: 'list', name: nm };
+            if (rgInRanges(ex && ex.allowedRanges, rawCode)) return { kind: 'range' };
+            return null;
+        }
+        function stuBlockMsg(ex) {
+            const hasL = Array.isArray(ex.allowedListIds) && ex.allowedListIds.length > 0, hasR = Array.isArray(ex.allowedRanges) && ex.allowedRanges.length > 0;
+            return hasL && hasR ? 'الكود ده مش موجود في الليستات ولا داخل النطاقات المسموح لها بالامتحان ده' : hasR ? 'الكود ده خارج النطاقات المسموح لها بالامتحان ده' : 'الكود ده مش موجود في الليستات المسموح لها بالامتحان ده';
+        }
+        function stuRosterOf(ex) { return ex && Array.isArray(ex.allowedListIds) && ex.allowedListIds.length ? (Array.isArray(ex.roster) ? ex.roster : []) : null; }
+        function stuRosterLookup(ex, rawCode) {
+            const r = stuRosterOf(ex); const c = slNormCode(rawCode); if (!r || !c) return null;
+            for (let i = 0; i < r.length; i++) { const s = String(r[i]); const k = s.indexOf('|'); if (k > 0 && s.slice(0, k) === c) return s.slice(k + 1); }
+            return null;
+        }
+        function stuRosterRefresh() {
+            const nm = document.getElementById('student-name'), idEl = document.getElementById('student-id'); if (!nm || !idEl) return;
+            let msg = document.getElementById('student-roster-msg');
+            if (!msg) { msg = document.createElement('p'); msg.id = 'student-roster-msg'; msg.className = 'hidden text-xs font-bold mt-1.5'; idEl.parentNode.appendChild(msg); }
+            const sel = document.getElementById('student-exam-select');
+            const ex = sel ? (exams.find(e => e.id === sel.value) || null) : null;
+            const lock = (on) => { nm.readOnly = on; nm.classList.toggle('bg-slate-50', on); nm.classList.toggle('cursor-not-allowed', on); };
+            const unlock = () => { if (nm.dataset.rosterAuto) { nm.value = ''; delete nm.dataset.rosterAuto; } lock(false); nm.placeholder = 'اسم الطالب'; };
+            if (!stuRestricted(ex)) {
+                if (nm.dataset.rosterLocked) { delete nm.dataset.rosterLocked; unlock(); }
+                msg.classList.add('hidden'); return;
+            }
+            nm.dataset.rosterLocked = '1';
+            const listsOnly = !(Array.isArray(ex.allowedRanges) && ex.allowedRanges.length);
+            const code = idEl.value.trim();
+            const acc = code ? stuAccess(ex, code) : null;
+            if (acc && acc.kind === 'list') { nm.value = acc.name; nm.dataset.rosterAuto = '1'; lock(true); nm.placeholder = 'اسم الطالب'; }
+            else if (listsOnly) { nm.value = ''; delete nm.dataset.rosterAuto; lock(true); nm.placeholder = 'هيظهر اسمك تلقائياً بعد كتابة الكود'; }
+            else { unlock(); }
+            if (!code) { msg.classList.add('hidden'); return; }
+            msg.classList.remove('hidden');
+            if (acc && acc.kind === 'list') { msg.textContent = 'تم التعرف على الكود'; msg.className = 'text-xs font-bold mt-1.5 text-emerald-600'; }
+            else if (acc) { msg.textContent = 'الكود مقبول، اكتب اسمك'; msg.className = 'text-xs font-bold mt-1.5 text-emerald-600'; }
+            else { msg.textContent = stuBlockMsg(ex) + '. راجع كودك أو كلّم الدكتور.'; msg.className = 'text-xs font-bold mt-1.5 text-rose-600'; }
+        }
+        document.addEventListener('input', (e) => { if (e.target && e.target.id === 'student-id') stuRosterRefresh(); });
+        document.addEventListener('change', (e) => { if (e.target && e.target.id === 'student-exam-select') stuRosterRefresh(); });
+    </script>
+
     <script>
         const STORAGE_KEYS = {
             EXAMS: 'smart_exam_platform_exams_v2',
@@ -1497,7 +1916,7 @@
                 return;
             }
             if (tabName === 'admin') { if (isAdminLoggedIn) switchTab('admin'); else switchTab('doctor-auth'); return; }
-            if ((tabName === 'reports' || tabName === 'email' || tabName === 'stats' || tabName === 'tools') && !isDoctorLoggedIn) {
+            if ((tabName === 'reports' || tabName === 'email' || tabName === 'stats' || tabName === 'tools' || tabName === 'students') && !isDoctorLoggedIn) {
                 switchTab('doctor-auth');
                 return;
             }
@@ -1535,8 +1954,8 @@
             if (tabName === 'doctor' && !isDoctorLoggedIn) tabName = 'doctor-auth';
             if (tabName === 'admin' && !isAdminLoggedIn) tabName = 'doctor-auth';
             if (tabName === 'admin' && !window.__adminUnlocked) { if (window.__autoNav !== true) { try { openAdminGate(); } catch (e) { console.warn('gate failed', e); } } tabName = isDoctorLoggedIn ? 'reports' : 'doctor-auth'; }
-            if ((tabName === 'reports' || tabName === 'email' || tabName === 'stats' || tabName === 'tools') && !isDoctorLoggedIn) tabName = 'doctor-auth';
-            const views = ['student', 'doctor', 'doctor-auth', 'admin', 'stats', 'email', 'reports', 'tools', 'attend'];
+            if ((tabName === 'reports' || tabName === 'email' || tabName === 'stats' || tabName === 'tools' || tabName === 'students') && !isDoctorLoggedIn) tabName = 'doctor-auth';
+            const views = ['student', 'doctor', 'doctor-auth', 'admin', 'stats', 'email', 'reports', 'tools', 'attend', 'students'];
             const viewToTab = { 'doctor-auth': 'doctor' };
             views.forEach(t => {
                 const v = document.getElementById(`view-${t}`);
@@ -1568,24 +1987,14 @@
                 populateReportFilter();
                 renderExcelTable();
             }
-            if ((isDoctorLoggedIn || isAdminLoggedIn) && ['doctor', 'stats', 'email', 'reports', 'tools', 'admin'].includes(tabName)) { try { localStorage.setItem('doctor_last_tab_v1', tabName); } catch (e) {} }
+            if ((isDoctorLoggedIn || isAdminLoggedIn) && ['doctor', 'stats', 'email', 'reports', 'tools', 'students', 'admin'].includes(tabName)) { try { localStorage.setItem('doctor_last_tab_v1', tabName); } catch (e) {} }
+            if (tabName === 'students') { try { slRender(); } catch (e) {} }
             if (tabName === 'tools') { try { if (typeof attStart === 'function') attStart(); } catch (e) {} }
             if (tabName === 'attend') { try { const _nv = document.querySelector('header nav'); if (_nv) _nv.classList.add('hidden'); } catch (e) {} }
             refreshIcons();
             return tabName;
         }
 
-        let pendingTabAfterLogin = null;
-        function openDoctorLoginModal(targetTab = 'doctor') {
-            pendingTabAfterLogin = targetTab;
-            document.getElementById('login-username').value = '';
-            document.getElementById('login-password').value = '';
-            document.getElementById('login-error-msg').classList.add('hidden');
-            const modal = document.getElementById('doctor-login-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            setTimeout(() => document.getElementById('login-username').focus(), 50);
-        }
 
         function closeDoctorLoginModal() {
             const modal = document.getElementById('doctor-login-modal');
@@ -1608,7 +2017,7 @@
                 await window.doctorSignIn(await resolveLoginEmail(username), pass);
                 closeDoctorLoginModal();
                 showToast('مرحباً — تم تفعيل صلاحيات الدكتور', 'success');
-                switchTab(pendingTabAfterLogin || 'doctor');
+                switchTab('doctor');
             } catch (e) {
                 errEl.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة، أو لم يتم تفعيل حساب الدكتور بعد.';
                 errEl.classList.remove('hidden');
@@ -1628,7 +2037,7 @@
             const tabDoctorLabel = document.querySelector('#tab-doctor span');
             const label = isAdminLoggedIn ? (window.__myDoctorName || 'الأدمن العام') : (window.__myDoctorName || 'الدكتور');
             document.getElementById('doctor-email-label').textContent = label;
-            ['tab-email', 'tab-reports', 'tab-stats', 'tab-tools'].forEach(id => {
+            ['tab-email', 'tab-reports', 'tab-stats', 'tab-tools', 'tab-students'].forEach(id => {
                 document.getElementById(id).classList.toggle('hidden', !isDoctorLoggedIn);
             });
             const tabAdmin = document.getElementById('tab-admin');
@@ -1772,6 +2181,7 @@
             ['doc-course-name','doc-exam-title','doc-book-content','doc-access-code','doc-start-time','doc-end-time','doc-duration','doc-instructions','doc-notify-email'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
             ['doc-shuffle-q','doc-shuffle-o','doc-show-score','doc-qr-only'].forEach(id => { const el = document.getElementById(id); if (el) el.checked = false; });
             loadExtraFieldsUI(null);
+            try { const _lw = document.getElementById('doc-lists-wrap'); if (_lw) { _lw.dataset.exam = ''; _lw.innerHTML = ''; } const _rw = document.getElementById('doc-ranges-wrap'); if (_rw) { _rw.dataset.exam = ''; _rw.innerHTML = ''; } } catch (e) {}
             const ql = document.getElementById('doctor-questions-list'); if (ql) ql.innerHTML = '';
             const pl = document.getElementById('doctor-exams-pills'); if (pl) pl.innerHTML = '';
         }
@@ -1798,6 +2208,7 @@
             document.getElementById('doc-show-score').checked = !!exam.showScoreToStudent;
             { const q = document.getElementById('doc-qr-only'); if (q) q.checked = !!exam.qrOnly; }
             loadExtraFieldsUI(exam.extraFields);
+            try { renderExamListChecks(); renderExamRanges(); } catch (e) {}
             document.getElementById('doc-review-mode').value = (exam.reviewMode === 'marks' || exam.reviewMode === 'answers') ? exam.reviewMode : 'none';
             { const _w = document.getElementById('doc-review-wrap'); if (_w) _w.classList.toggle('hidden', !exam.showScoreToStudent); }
             document.getElementById('doc-notify-email').value = localStorage.getItem('doctor_notify_email_v1') || '';
@@ -1848,6 +2259,7 @@
             exam.showScoreToStudent = document.getElementById('doc-show-score').checked;
             { const q = document.getElementById('doc-qr-only'); if (q) exam.qrOnly = q.checked; }
             exam.extraFields = readExtraFieldsUI();
+            try { readExamListChecks(exam); readExamRanges(exam); } catch (e) {}
             const _showScore = document.getElementById('doc-show-score').checked;
             const _revWrap = document.getElementById('doc-review-wrap');
             if (_revWrap) _revWrap.classList.toggle('hidden', !_showScore);
@@ -2811,6 +3223,7 @@
         }
         function _toLatinDigits(v) { return String(v).replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776)); }
         function previewSelectedExam() {
+            try { setTimeout(stuRosterRefresh, 0); } catch (e) {}
             try { const _id = document.getElementById('student-exam-select').value; renderStudentExtras(exams.find(e => e.id === _id) || null); } catch (e) {}
             const examId = document.getElementById('student-exam-select').value;
             let ex = exams.find(e => e.id === examId) || null;
@@ -2853,8 +3266,8 @@
         }
 
         async function startExam() {
-            const name = document.getElementById('student-name').value.trim();
-            const id = document.getElementById('student-id').value.trim();
+            let name = document.getElementById('student-name').value.trim();
+            let id = document.getElementById('student-id').value.trim();
             const _g = ''; // v28.54: خانة الفرقة/الشعبة اتشالت من الطالب، الدكتور بيضيفها كحقل إضافي لو عايز
             const examId = document.getElementById('student-exam-select').value;
             let exam = exams.find(e => e.id === examId) || null;
@@ -2881,6 +3294,13 @@
             if (!exam) {
                 showToast('مفيش امتحان متاح حالياً', 'warning');
                 return;
+            }
+            if (stuRestricted(exam)) {
+                if (!id) { showToast('اكتب كودك الأول عشان تدخل الامتحان', 'warning'); return; }
+                const _ac = stuAccess(exam, id);
+                if (_ac === null) { showToast(stuBlockMsg(exam) + '، راجع كودك أو كلّم الدكتور', 'danger'); stuRosterRefresh(); return; }
+                if (_ac.kind === 'list') name = _ac.name;
+                id = slNormCode(id);
             }
             if (!name || !id) {
                 showToast('من فضلك أدخل اسم الطالب والرقم الجامعي لبدء الامتحان', 'warning');
@@ -3167,7 +3587,6 @@
             const ratio = total ? Math.min(raw / 0.8, 1) : 0.5;
             return { ratio, raw, matched, missing, hasKeys: total > 0 };
         }
-        function gradeEssay(answer, q, bookText) { return scoreEssay(answer, buildEssayKeys(q, bookText)); }
 
         // تصحيح الأسئلة من إجابات خام. keyFor(q) يرجع {t:'mcq', c} أو {t:'essay', keys}
         function gradeQuestions(exam, answers, keyFor) {
@@ -3229,6 +3648,9 @@
             const qdoc = JSON.parse(JSON.stringify({ examId: exam.id, questions: pub.questions || [], updatedAtMs: Date.now() }));
             pub.qmeta = JSON.parse(JSON.stringify((pub.questions || []).map(q => ({ id: q.id, type: q.type, bank: q.bank, maxScore: Number(q.maxScore) || 0, options: (q.options || []).map(() => '') }))));
             pub.qCount = examEff(exam).count;
+            // ليستات الطلاب المسموحة: نسخة (كود|اسم) في المستند العام عشان بوابة الطالب تتحقق منها
+            try { const _rs = buildExamRoster(exam); if (_rs === null) { delete pub.allowedListIds; delete pub.roster; } else if (_rs) { pub.roster = _rs; pub.allowedListIds = exam.allowedListIds.slice(); } } catch (e) { console.warn('roster build failed', e); }
+            delete pub.allowedRanges; { const _rg = (Array.isArray(exam.allowedRanges) ? exam.allowedRanges : []).filter(x => rgParse(x)); if (_rg.length) pub.allowedRanges = _rg; }
             delete pub.questions;
             pub.bookContent = '';
             const keysDoc = { examId: exam.id, bookContent: exam.bookContent || '', answers, updatedAtMs: Date.now() };
@@ -4969,7 +5391,6 @@
         window.__qrEntryExamId = null;
         function setStudentEntryMode(m) {
             const qr = m === 'qr'; window.__stuMode = m;
-            { const gl = document.getElementById('student-group-label'); if (gl) gl.textContent = 'الفرقة / الشعبة'; }
             const on = 'rounded-lg px-3 py-2 text-xs font-bold bg-white text-primary-700 shadow-sm', off = 'rounded-lg px-3 py-2 text-xs font-bold text-slate-500';
             document.getElementById('stu-mode-pick').className = qr ? off : on;
             document.getElementById('stu-mode-qr').className = qr ? on : off;
@@ -18546,12 +18967,13 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             // بعد التحديث (F5) أو فتح المتصفح من جديد: نرجع لآخر تاب كان مفتوح
             let last = null;
             try { last = localStorage.getItem('doctor_last_tab_v1'); } catch (e) {}
-            const lastOk = (last === 'admin') ? asAdmin : ['doctor', 'stats', 'email', 'reports', 'tools'].includes(last);
+            const lastOk = (last === 'admin') ? asAdmin : ['doctor', 'stats', 'email', 'reports', 'tools', 'students'].includes(last);
             // v28.47: لوحة الأدمن (كلمة السر) ماتفتحش تلقائي أبداً، بس لما الأدمن يدوس تبويب الأدمن بنفسه
             if (firstAuthEvent && !(sessionState && sessionState.active) && lastOk && last !== 'admin') switchTab(last);
             else switchTab('reports');
             showToast(`أهلاً ${prof.name || 'بك'}`, 'success');
             doctorSyncKeys();
+            getDoc(doc(fbDb, 'settings', 'doc_' + user.uid)).then(s => { try { slLoadFromSettings(s.exists() ? s.data() : {}); } catch (e) { console.warn(e); } }).catch(e => console.warn('تعذر تحميل ليستات الطلاب', e));
             getDoc(doc(fbDb, 'settings', 'doc_' + user.uid)).then(s => {
                 let v = (s.exists() && typeof s.data().notifyEmail === 'string') ? s.data().notifyEmail.trim() : '';
                 if (!v && prof && typeof prof.email === 'string' && prof.email && !/@doctor\.local$/i.test(prof.email)) v = prof.email.trim();
@@ -18592,7 +19014,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             window.__signedInNoProfileUid = null;
             if (resultsUnsub) { resultsUnsub(); resultsUnsub = null; }
             if (subsUnsub) { subsUnsub(); subsUnsub = null; }
-            window.__subsReady = false; window.__submissions = []; window.__keysReady = false;
+            window.__subsReady = false; window.__submissions = []; window.__keysReady = false; window.__studentLists = null;
             examRecords = [];
             window.__resultsReady = false;
             renderExcelTable();
@@ -18657,6 +19079,9 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             }
             const upd = Object.assign({}, pub, { accessCode: deleteField(), questions: deleteField() });
             if (!('requiresCode' in pub)) upd.requiresCode = deleteField();
+            if (!('roster' in pub)) upd.roster = deleteField();
+            if (!('allowedListIds' in pub)) upd.allowedListIds = deleteField();
+            if (!('allowedRanges' in pub)) upd.allowedRanges = deleteField();
             if (!('windowStartMs' in pub)) upd.windowStartMs = deleteField();
             if (!('windowEndMs' in pub)) upd.windowEndMs = deleteField();
             await setDoc(eref, upd, { merge: true });
@@ -18794,7 +19219,6 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const es = await getDoc(doc(fbDb, 'exams', examId));
             if (es.exists() && (es.data().subsCount || 0) > c) await updateDoc(doc(fbDb, 'exams', examId), { subsCount: c });
         };
-        window.fbDeleteSubmission = (subId) => deleteDoc(doc(fbDb, 'submissions', subId));
         window.fbCommitResult = (subId, rec) => runTransaction(fbDb, async (tx) => {
             const rref = doc(fbDb, 'results', subId);
             const r = await tx.get(rref);
@@ -18807,10 +19231,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             }
             tx.update(doc(fbDb, 'submissions', subId), { processedAtMs: Date.now() });
         });
-        window.fbDeleteExam = (examId) => deleteDoc(doc(fbDb, 'exams', examId));
-        window.fbAddResult = async (record) => { const r = await addDoc(collection(fbDb, 'results'), record); return r.id; };
         window.fbUpdateResult = (fid, patch) => updateDoc(doc(fbDb, 'results', fid), patch);
-        window.fbDeleteResult = (fid) => deleteDoc(doc(fbDb, 'results', fid));
         window.fbGetAttempt = async (attemptId) => { const s = await getDoc(doc(fbDb, 'attempts', attemptId)); return s.exists(); };
         window.fbSaveSettings = (data) => setDoc(doc(fbDb, 'settings', 'doc_' + window.__myUid), data, { merge: true });
         // علامة "تم الإرسال" لكل امتحان: مستند settings/autosend_<examId>، يُحجز داخل transaction فلا يتكرر الإرسال من تابين أو إعادة فتح
@@ -18827,7 +19248,6 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         });
         window.fbMarkAutoSent = (examId, count) => setDoc(doc(fbDb, 'settings', 'autosend_' + examId), { examId: examId, status: 'sent', sentAtMs: Date.now(), count: count, doctorUid: window.__myUid }, { merge: true });
         window.fbReleaseAutoSend = (examId) => deleteDoc(doc(fbDb, 'settings', 'autosend_' + examId));
-        window.fbDeleteAttempt = (attemptId) => deleteDoc(doc(fbDb, 'attempts', attemptId));
 
         // v28.29: حذف كامل من القاعدة. كل مستند بيتحذف لوحده (قواعد attempts بتحتاج الامتحان موجود، فالامتحان بيتحذف آخر حاجة)
         const _delMany = async (refs) => {
@@ -19981,11 +20401,6 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             return ((attState.votes || {})[lid] || []).filter(v => (v.round || 1) === round);
         }
         function attPicksOf(lid) { return ((attState.picks || {})[lid] || []).slice(); }
-        function attPointsFor(lid) {
-            const map = {};
-            attPicksOf(lid).forEach(p => { const k = attSidKey(p.sid); map[k] = (map[k] || 0) + Number(p.points || 0); });
-            return map;
-        }
         // النقاط في الإكسيل: الطلاب اللي أخدوا بونص أو خصم بس
         function attPointRows(lid) {
             const seen = {};
@@ -20020,11 +20435,6 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             return '<button type="button" id="' + id + '" onclick="attSub(\'' + tab + '\')" class="' + cls + '">' + led + label + '</button>';
         }
 
-        function attMenuToggle(id) {
-            document.querySelectorAll('[id$="-menu"]').forEach(el => { if (el.id !== id) el.classList.add('hidden'); });
-            const el = document.getElementById(id);
-            if (el) el.classList.toggle('hidden');
-        }
 
         // تبديل لوحات المحاضرة: الحضور / التصويت / الاختيار / التقرير
         function attRenderPanels(l) {
